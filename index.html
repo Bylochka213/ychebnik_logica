@@ -684,9 +684,100 @@ html, body { overflow-x: hidden; }
   .final-lead, .final-q p, .final-opt { font-size: 18px; }
 }
 
+body.locked { overflow: auto; }
+body.locked .app,
+body.locked .toast,
+body.locked .wrong-plaque,
+body.locked #confetti { display: none; }
+body:not(.locked) #gate { display: none; }
+#gate {
+  min-height: 100%;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px 40px;
+}
+.gate-card {
+  width: min(440px, 100%);
+  background: #fcfbfe;
+  border: 1px solid #d8d5e4;
+  border-radius: 18px;
+  padding: 28px 22px 24px;
+  box-shadow: 0 10px 28px rgba(36, 34, 51, .08);
+}
+.gate-card h1 {
+  margin: 0 0 10px;
+  font-size: 32px;
+  line-height: 1.15;
+  color: #242433;
+}
+.gate-card p {
+  margin: 0 0 18px;
+  color: #5c5a6e;
+  font-size: 18px;
+}
+.gate-card label {
+  display: block;
+  margin: 0 0 8px;
+  font-weight: 700;
+  color: #242433;
+}
+.gate-card input {
+  width: 100%;
+  min-height: 56px;
+  border: 1px solid #d8d5e4;
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 20px;
+  letter-spacing: .04em;
+  color: #242433;
+  background: #fff;
+}
+.gate-card button {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 60px;
+  border: 0;
+  border-radius: 16px;
+  background: #4d5f9a;
+  color: #f7fbfb;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gate-card button[disabled] { opacity: .7; cursor: default; }
+.gate-msg {
+  min-height: 24px;
+  margin: 12px 0 0;
+  color: #a33b3b;
+  font-size: 17px;
+  font-weight: 700;
+}
+@media (max-width: 860px) {
+  .gate-card h1 { font-size: 28px; }
+  .gate-card p, .gate-card input, .gate-card button { font-size: 18px; }
+}
+
 </style>
 </head>
-<body>
+<body class="locked">
+<script>
+try {
+  var savedAccess = JSON.parse(localStorage.getItem("uchebnik-logika-access") || "null");
+  if (savedAccess && savedAccess.hash) document.body.classList.remove("locked");
+} catch (e) {}
+</script>
+<div id="gate">
+  <form class="gate-card" id="gate-form" autocomplete="off">
+    <h1>Код доступа</h1>
+    <p>Введите код, чтобы открыть учебник.</p>
+    <label for="gate-code">Код</label>
+    <input id="gate-code" name="code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false">
+    <button type="submit" id="gate-submit">Открыть</button>
+    <p class="gate-msg" id="gate-msg" role="status"></p>
+  </form>
+</div>
 <div class="app">
   <button type="button" class="bookmark-tab" id="side-toggle" aria-expanded="false" aria-controls="side" aria-label="Открыть главы">
     <span class="bookmark-ribbon" aria-hidden="true"></span>
@@ -3751,6 +3842,133 @@ html, body { overflow-x: hidden; }
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="wrong-plaque" id="wrong-plaque" hidden>Неверный ответ</div>
 <canvas id="confetti" aria-hidden="true"></canvas>
+<script>
+(function () {
+  var ACCESS_KEY = "uchebnik-logika-access";
+  var CODE_HASHES = {
+    "290f2f4889cd5c3f1aa75376bd85ff30a2029cbb640f21d265dc2a0663238002": true,
+    "76f5b74601d2c439dd606ab4152fc58afdfa95b2248e8f11c37cd71e9396d2b3": true,
+    "64c9d70c94e9af3f4f5d7ac4e651707dfb8f35af921f26ccc15e3606bbe81515": true
+  };
+  var STORE_URL = "https://textdb.dev/api/data/e4e52b05-2d44-4af2-a6e4-6ac7c48e4467";
+  var form = document.getElementById("gate-form");
+  var input = document.getElementById("gate-code");
+  var button = document.getElementById("gate-submit");
+  var msg = document.getElementById("gate-msg");
+
+  function normalizeCode(value) {
+    return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+
+  function showMessage(text) {
+    if (msg) msg.textContent = text || "";
+  }
+
+  function unlockView() {
+    document.body.classList.remove("locked");
+  }
+
+  function lockView() {
+    document.body.classList.add("locked");
+  }
+
+  function readLocalAccess() {
+    try {
+      var saved = JSON.parse(localStorage.getItem(ACCESS_KEY) || "null");
+      if (saved && CODE_HASHES[saved.hash]) return saved;
+    } catch (e) {}
+    return null;
+  }
+
+  function saveLocalAccess(hash, browserId) {
+    try {
+      localStorage.setItem(ACCESS_KEY, JSON.stringify({ hash: hash, browserId: browserId }));
+    } catch (e) {}
+  }
+
+  function parseStore(text) {
+    var data = JSON.parse(text);
+    if (typeof data === "string") data = JSON.parse(data);
+    if (!data || typeof data !== "object") data = {};
+    if (!data.used || typeof data.used !== "object") data.used = {};
+    return data;
+  }
+
+  function sha256Hex(text) {
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) {
+      return Promise.reject(new Error("hash"));
+    }
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ("0" + b.toString(16)).slice(-2);
+      }).join("");
+    });
+  }
+
+  function loadUsed() {
+    return fetch(STORE_URL, { method: "GET", cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("load");
+      return res.text();
+    }).then(parseStore);
+  }
+
+  function saveUsed(data) {
+    return fetch(STORE_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    }).then(function (res) {
+      if (!res.ok) throw new Error("save");
+      return res.text();
+    });
+  }
+
+  if (readLocalAccess()) unlockView();
+  else lockView();
+
+  if (!form) return;
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var raw = input ? input.value : "";
+    var normalized = normalizeCode(raw);
+    if (!normalized) {
+      showMessage("Введите код");
+      return;
+    }
+    showMessage("");
+    if (button) button.disabled = true;
+    sha256Hex(normalized).then(function (hash) {
+      if (!CODE_HASHES[hash]) {
+        showMessage("Неверный код");
+        return null;
+      }
+      return loadUsed().then(function (store) {
+        if (store.used[hash]) {
+          showMessage("Этот код уже использован");
+          return null;
+        }
+        var browserId = "b" + String(Date.now()) + "-" + String(Math.floor(Math.random() * 1e9));
+        store.used[hash] = browserId;
+        return saveUsed(store).then(function () {
+          return loadUsed();
+        }).then(function (again) {
+          if (again.used[hash] && again.used[hash] !== browserId) {
+            showMessage("Этот код уже использован");
+            return null;
+          }
+          saveLocalAccess(hash, browserId);
+          unlockView();
+          return null;
+        });
+      });
+    }).catch(function () {
+      showMessage("Не удалось проверить код");
+    }).then(function () {
+      if (button) button.disabled = false;
+    });
+  });
+})();
+</script>
 <script>
 
 (function () {
