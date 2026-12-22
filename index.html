@@ -119,6 +119,7 @@ html, body { overflow-x: hidden; }
   overflow: hidden;
 }
 .screen {
+  display: none;
   position: absolute;
   inset: 0;
   overflow: auto;
@@ -127,10 +128,17 @@ html, body { overflow-x: hidden; }
   transform: translate3d(34px, 12px, 0) scale(.985);
   filter: blur(3px);
   pointer-events: none;
+  content-visibility: hidden;
   transition:
     opacity .56s cubic-bezier(.22,.8,.28,1),
     transform .56s cubic-bezier(.22,.8,.28,1),
     filter .56s ease;
+}
+.screen.active,
+.screen.out-left,
+.screen.out-right {
+  display: block;
+  content-visibility: visible;
 }
 .screen.active {
   opacity: 1;
@@ -4082,6 +4090,7 @@ html, body { overflow-x: hidden; }
     if (event.key === "3") openTab(chapter, "check");
   });
 
+  var shuffleTries = 0;
   function shuffleQuizzes() {
     var quizzes = document.querySelectorAll(".quiz");
     var positions = [];
@@ -4106,7 +4115,8 @@ html, body { overflow-x: hidden; }
     }
     var mixed = false;
     for (var p = 1; p < positions.length; p++) if (positions[p] !== positions[0]) mixed = true;
-    if (!mixed && quizzes.length) shuffleQuizzes();
+    shuffleTries++;
+    if (!mixed && quizzes.length > 1 && shuffleTries < 8) shuffleQuizzes();
   }
 
   function showTestBlock(panel) {
