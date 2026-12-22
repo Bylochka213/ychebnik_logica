@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
 <title>Учебник к экзамену по логике</title>
 <style>
 
@@ -29,10 +30,12 @@
 }
 * { box-sizing: border-box; }
 html, body { height: 100%; }
+html { color-scheme: light; background-color: #eceaf3; }
 html, body { overflow: hidden; }
 body {
   margin: 0;
   color: var(--ink);
+  background-color: #eceaf3;
   background:
     radial-gradient(circle at 88% 8%, rgba(77,95,154,.12), transparent 28%),
     linear-gradient(180deg, #f1f0f6 0%, var(--bg) 100%);
@@ -45,6 +48,7 @@ html, body { overflow-x: hidden; }
 .app {
   height: 100%;
   min-height: 100%;
+  min-height: 100vh;
   display: grid;
   grid-template-columns: 292px 1fr;
 }
@@ -121,33 +125,28 @@ html, body { overflow-x: hidden; }
 .screen {
   display: none;
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   overflow: auto;
   padding: 32px 40px 48px;
   opacity: 0;
-  transform: translate3d(34px, 12px, 0) scale(.985);
-  filter: blur(3px);
   pointer-events: none;
-  content-visibility: hidden;
-  transition:
-    opacity .56s cubic-bezier(.22,.8,.28,1),
-    transform .56s cubic-bezier(.22,.8,.28,1),
-    filter .56s ease;
+  transition: opacity .28s ease;
 }
 .screen.active,
 .screen.out-left,
 .screen.out-right {
   display: block;
-  content-visibility: visible;
 }
 .screen.active {
   opacity: 1;
-  transform: none;
-  filter: none;
+  visibility: visible;
   pointer-events: auto;
 }
-.screen.out-left { transform: translate3d(-34px, 10px, 0) scale(.985); }
-.screen.out-right { transform: translate3d(34px, 10px, 0) scale(.985); }
+.screen.out-left,
+.screen.out-right { opacity: 0; }
 .cover {
   background:
     radial-gradient(circle at 14% 16%, rgba(154,166,212,.30), transparent 30%),
@@ -482,7 +481,10 @@ html, body { overflow-x: hidden; }
 }
 #confetti {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
@@ -491,7 +493,7 @@ html, body { overflow-x: hidden; }
 .bookmark-tab, .side-close, .side-backdrop { display: none; }
 @media (max-width: 860px) {
   html, body { overflow: hidden; }
-  .app { grid-template-columns: 1fr; height: 100dvh; min-height: 100dvh; }
+  .app { grid-template-columns: 1fr; height: 100%; min-height: 100vh; height: 100dvh; min-height: 100dvh; }
   .bookmark-tab {
     display: block;
     position: fixed;
@@ -528,7 +530,10 @@ html, body { overflow-x: hidden; }
   .side-backdrop {
     display: block;
     position: fixed;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 26;
     background: rgba(28, 26, 44, .42);
     opacity: 0;
@@ -572,18 +577,16 @@ html, body { overflow-x: hidden; }
     padding-bottom: 4px;
   }
   .side-item { min-height: 48px; padding: 12px 12px 12px 18px; font-size: 16px; }
-  .stage { height: 100dvh; min-height: 100dvh; overflow: hidden; }
+  .stage { height: 100%; min-height: 100vh; height: 100dvh; min-height: 100dvh; overflow: hidden; }
   .screen {
     position: absolute;
-    inset: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
     min-height: 100%;
     padding: 78px 14px calc(40px + env(safe-area-inset-bottom, 0px));
-    filter: none;
-    transform: translate3d(18px, 0, 0);
   }
-  .screen.out-left { transform: translate3d(-18px, 0, 0); }
-  .screen.out-right { transform: translate3d(18px, 0, 0); }
-  .screen.active { transform: none; }
   .cover { padding-top: 78px; }
   .cover-card { margin-top: 0; }
   .cover h1 { font-size: 36px; }
@@ -608,7 +611,7 @@ html, body { overflow-x: hidden; }
   .stats { flex-wrap: wrap; gap: 12px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .screen, .panel.on, .flip-inner, .progress-bar, .toast, .wrong-plaque, .eraser, .pencil, .check-surface, .side, .side-backdrop { transition: none; animation: none; filter: none; }
+  .screen, .panel.on, .flip-inner, .progress-bar, .toast, .wrong-plaque, .eraser, .pencil, .check-surface, .side, .side-backdrop { transition: none; animation: none; }
   .wrong-plaque.fall { top: calc(100% + 90px); opacity: 0; }
   .check-block.erasing .check-surface, .check-block.writing .test-surface { clip-path: none; }
 }
@@ -3775,7 +3778,23 @@ html, body { overflow-x: hidden; }
     return n === 50 || n === 100 ? n : 0;
   }
 
-  function save() { localStorage.setItem(key, JSON.stringify(progress)); }
+  function save() {
+    try { localStorage.setItem(key, JSON.stringify(progress)); } catch (e) {}
+  }
+
+  function fitViewport() {
+    var h = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (h < 80) return;
+    document.documentElement.style.height = h + "px";
+    document.body.style.height = h + "px";
+    var app = document.querySelector(".app");
+    var stage = document.getElementById("stage");
+    if (app) app.style.height = h + "px";
+    if (stage) stage.style.height = h + "px";
+  }
+  fitViewport();
+  window.addEventListener("resize", fitViewport);
+  if (window.visualViewport) window.visualViewport.addEventListener("resize", fitViewport);
 
   function setLevel(num, next) {
     var now = levelOf(num);
