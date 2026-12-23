@@ -306,91 +306,98 @@ html, body { overflow-x: hidden; }
 .study-btn.alt { background: #b89a6a; color: #242433; }
 .flips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .flip {
-  background: rgba(74, 156, 220, .22);
+  background: transparent;
   min-height: 196px;
   padding: 0;
   position: relative;
   overflow: hidden;
   border-radius: 16px;
 }
+.flip.busy {
+  overflow: visible;
+  z-index: 5;
+}
 .flip-inner {
   display: grid;
   min-height: 196px;
   position: relative;
   z-index: 1;
-  transform: scale(1);
-  opacity: 1;
+  transform: scaleX(1) scaleY(1);
   transform-origin: 50% 50%;
-  transition: transform .36s cubic-bezier(.45,.04,.72,.22), opacity .32s ease;
 }
-.flip.sucking .flip-inner {
-  transform: scale(.05);
-  opacity: 0;
-}
-.flip.returning .flip-inner {
-  transform: scale(1);
-  opacity: 1;
-  transition: transform .38s cubic-bezier(.16,.84,.28,1), opacity .34s ease;
-}
-.flip::after {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 34px;
-  height: 34px;
-  margin: -17px 0 0 -17px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 36% 30%, rgba(255,255,255,.78) 0 9%, rgba(186,228,255,.5) 20%, rgba(86,176,232,.48) 46%, rgba(42,132,206,.34) 66%, rgba(42,132,206,0) 78%);
-  box-shadow:
-    inset 0 0 12px rgba(255,255,255,.5),
-    inset -4px -6px 10px rgba(36,118,190,.22),
-    0 0 18px 7px rgba(96,184,240,.38);
-  opacity: 0;
-  transform: scale(.35);
-  pointer-events: none;
-  z-index: 2;
-  transition: opacity .28s ease, transform .36s cubic-bezier(.45,.04,.72,.22);
-}
-.flip.sucking::after {
-  opacity: 1;
-  transform: scale(8.2);
-}
-.flip.returning::after {
-  opacity: 0;
-  transform: scale(.4);
-  transition: opacity .3s ease, transform .38s cubic-bezier(.16,.84,.28,1);
+.flip.splashing .flip-inner {
+  animation: card-drop-flip .46s cubic-bezier(.2,.75,.25,1) both;
 }
 .flip::before {
   content: "";
   position: absolute;
   left: 50%;
-  top: 42%;
-  width: 16px;
-  height: 22px;
-  margin-left: -8px;
+  top: -30px;
+  width: 22px;
+  height: 30px;
+  margin-left: -11px;
   border-radius: 50% 50% 48% 52% / 38% 38% 62% 62%;
   background:
-    radial-gradient(circle at 34% 28%, rgba(255,255,255,.96) 0 16%, rgba(196,232,255,.72) 30%, rgba(78,168,232,.9) 62%, rgba(32,118,198,.88) 100%);
+    radial-gradient(circle at 34% 28%, rgba(255,255,255,.96) 0 16%, rgba(196,232,255,.7) 30%, rgba(78,168,232,.92) 62%, rgba(32,118,198,.96) 100%);
   box-shadow:
-    inset -2px -3px 5px rgba(18,86,158,.22),
-    0 0 10px rgba(96,184,240,.45);
+    inset -2px -3px 5px rgba(18,86,158,.28),
+    0 0 10px rgba(96,184,240,.5);
   opacity: 0;
   pointer-events: none;
   z-index: 4;
 }
-.flip.sucking::before {
-  opacity: 1;
-  animation: water-drop-settle .28s cubic-bezier(.2,.8,.3,1) both;
+.flip.dropping::before {
+  animation: water-drop-fall .34s cubic-bezier(.18,.62,.28,1) forwards;
 }
-.flip.returning::before {
+.flip.splashing::before {
   opacity: 0;
 }
-@keyframes water-drop-settle {
-  0% { opacity: 0; transform: translateY(-10px) scale(.78); }
-  55% { opacity: 1; transform: translateY(2px) scale(1.04); }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+.flip::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: rgba(126, 202, 246, .92);
+  box-shadow:
+    16px -10px 0 -2px rgba(92, 178, 232, .88),
+    -18px -7px 0 -3px rgba(150, 214, 250, .86),
+    10px 12px 0 -3px rgba(64, 154, 220, .8),
+    -12px 13px 0 -2px rgba(112, 192, 240, .84),
+    0 -16px 0 -4px rgba(186, 228, 255, .9),
+    0 0 0 10px rgba(168, 220, 252, .32),
+    0 0 18px 6px rgba(120, 196, 240, .28);
+  opacity: 0;
+  transform: scale(.25);
+  pointer-events: none;
+  z-index: 3;
+}
+.flip.splashing::after {
+  animation: water-splash .42s ease-out forwards;
+}
+.flip.splashing .face {
+  box-shadow:
+    inset 0 0 0 1px rgba(126, 196, 240, .42),
+    inset 0 16px 26px rgba(176, 222, 252, .34);
+}
+@keyframes water-drop-fall {
+  0% { opacity: 0; transform: translateY(0) scale(.72); }
+  14% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(108px) scale(1); }
+}
+@keyframes water-splash {
+  0% { opacity: 0; transform: scale(.2); }
+  18% { opacity: 1; transform: scale(.85); }
+  100% { opacity: 0; transform: scale(1.85); }
+}
+@keyframes card-drop-flip {
+  0% { transform: scaleX(1) scaleY(1); }
+  16% { transform: scaleX(1.03) scaleY(.94); }
+  48% { transform: scaleX(.04) scaleY(1.03); }
+  100% { transform: scaleX(1) scaleY(1); }
 }
 .face {
   grid-area: 1 / 1;
@@ -4265,21 +4272,23 @@ try {
         markItog(flip);
         return;
       }
-      flip.classList.add("busy", "sucking");
-      flip.classList.remove("returning");
+      flip.classList.add("busy", "dropping");
+      flip.classList.remove("splashing");
       restoreFaces(flip);
       window.setTimeout(function () {
-        flip.classList.toggle("on");
-        flip.classList.remove("sucking");
-        flip.classList.add("returning");
+        flip.classList.remove("dropping");
+        flip.classList.add("splashing");
         window.setTimeout(function () {
-          flip.classList.remove("returning");
-          markItog(flip);
+          flip.classList.toggle("on");
           typeShown(flip, function () {
             flip.classList.remove("busy");
           });
-        }, 380);
-      }, 360);
+        }, 220);
+        window.setTimeout(function () {
+          flip.classList.remove("splashing");
+          markItog(flip);
+        }, 460);
+      }, 340);
       return;
     }
     var qa = event.target.closest(".qa");
