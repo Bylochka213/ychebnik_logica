@@ -3880,6 +3880,7 @@ try {
     "d43083cc5105a1a1ab5399a7f0a261571665c5ab51292e9d6e38c277ac0068cd": true,
     "1cd8c214a825a440af1dd3c773febd177934deed10ed29a6dc074d633f16cd60": true
   };
+  var MASTER_HASH = "d7cada11a311e12ceb3d848450a6e9e88e266e3d80438aa600c892acf01ea634";
   var STORE_URL = "https://textdb.dev/api/data/e4e52b05-2d44-4af2-a6e4-6ac7c48e4467";
   var form = document.getElementById("gate-form");
   var input = document.getElementById("gate-code");
@@ -3902,10 +3903,14 @@ try {
     document.body.classList.add("locked");
   }
 
+  function isAcceptedHash(hash) {
+    return hash === MASTER_HASH || !!CODE_HASHES[hash];
+  }
+
   function readLocalAccess() {
     try {
       var saved = JSON.parse(localStorage.getItem(ACCESS_KEY) || "null");
-      if (saved && CODE_HASHES[saved.hash]) return saved;
+      if (saved && isAcceptedHash(saved.hash)) return saved;
     } catch (e) {}
     return null;
   }
@@ -3968,6 +3973,12 @@ try {
     showMessage("");
     if (button) button.disabled = true;
     sha256Hex(normalized).then(function (hash) {
+      if (hash === MASTER_HASH) {
+        var masterBrowserId = "b" + String(Date.now()) + "-" + String(Math.floor(Math.random() * 1e9));
+        saveLocalAccess(hash, masterBrowserId);
+        unlockView();
+        return null;
+      }
       if (!CODE_HASHES[hash]) {
         showMessage("Неверный код");
         return null;
