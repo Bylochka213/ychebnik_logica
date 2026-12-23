@@ -4628,6 +4628,22 @@ try {
     restoreTyped(qa.querySelector(".a .typed-text"));
   }
 
+  function prepareQuiz(panel) {
+    if (!panel) return;
+    var quiz = panel.querySelector(".quiz");
+    if (!quiz) return;
+    var question = quiz.querySelector("p:not(.result)");
+    if (question) {
+      if (!question.getAttribute("data-full")) question.setAttribute("data-full", question.textContent);
+      if (!reduceMotionOn()) question.textContent = "";
+    }
+    var opts = quiz.querySelectorAll(".opt");
+    for (var i = 0; i < opts.length; i++) {
+      if (!opts[i].getAttribute("data-full")) opts[i].setAttribute("data-full", opts[i].textContent);
+      if (!reduceMotionOn()) opts[i].textContent = "";
+    }
+  }
+
   function typeQuiz(panel) {
     if (!panel) return;
     var quiz = panel.querySelector(".quiz");
@@ -4684,7 +4700,7 @@ try {
     var testSurface = panel.querySelector(".test-surface");
     if (checkSurface) checkSurface.hidden = true;
     if (testSurface) testSurface.hidden = false;
-    typeQuiz(panel);
+    prepareQuiz(panel);
   }
 
   function startTest(panel) {
@@ -4697,6 +4713,7 @@ try {
     var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
       showTestBlock(panel);
+      typeQuiz(panel);
       return;
     }
     block.classList.remove("writing");
@@ -4705,7 +4722,10 @@ try {
       block.classList.remove("erasing");
       showTestBlock(panel);
       block.classList.add("writing");
-      window.setTimeout(function () { block.classList.remove("writing"); }, 1720);
+      window.setTimeout(function () {
+        block.classList.remove("writing");
+        typeQuiz(panel);
+      }, 1720);
     }, 1820);
   }
 
