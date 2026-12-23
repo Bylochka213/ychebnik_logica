@@ -360,98 +360,91 @@ html, body { overflow-x: hidden; }
 .study-btn.alt { background: #b89a6a; color: #242433; }
 .flips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .flip {
-  background: transparent;
+  background: rgba(74, 156, 220, .22);
   min-height: 196px;
   padding: 0;
   position: relative;
   overflow: hidden;
   border-radius: 16px;
 }
-.flip.busy {
-  overflow: visible;
-  z-index: 5;
-}
 .flip-inner {
   display: grid;
   min-height: 196px;
   position: relative;
   z-index: 1;
-  transform: scaleX(1) scaleY(1);
+  transform: scale(1);
+  opacity: 1;
   transform-origin: 50% 50%;
+  transition: transform .36s cubic-bezier(.45,.04,.72,.22), opacity .32s ease;
 }
-.flip.splashing .flip-inner {
-  animation: card-drop-flip .46s cubic-bezier(.2,.75,.25,1) both;
-}
-.flip::before {
-  content: "";
-  position: absolute;
-  left: 50%;
-  top: -30px;
-  width: 22px;
-  height: 30px;
-  margin-left: -11px;
-  border-radius: 50% 50% 48% 52% / 38% 38% 62% 62%;
-  background:
-    radial-gradient(circle at 34% 28%, rgba(255,255,255,.96) 0 16%, rgba(196,232,255,.7) 30%, rgba(78,168,232,.92) 62%, rgba(32,118,198,.96) 100%);
-  box-shadow:
-    inset -2px -3px 5px rgba(18,86,158,.28),
-    0 0 10px rgba(96,184,240,.5);
+.flip.sucking .flip-inner {
+  transform: scale(.05);
   opacity: 0;
-  pointer-events: none;
-  z-index: 4;
 }
-.flip.dropping::before {
-  animation: water-drop-fall .34s cubic-bezier(.18,.62,.28,1) forwards;
-}
-.flip.splashing::before {
-  opacity: 0;
+.flip.returning .flip-inner {
+  transform: scale(1);
+  opacity: 1;
+  transition: transform .38s cubic-bezier(.16,.84,.28,1), opacity .34s ease;
 }
 .flip::after {
   content: "";
   position: absolute;
   left: 50%;
-  top: 46%;
-  width: 12px;
-  height: 12px;
-  margin: -6px 0 0 -6px;
+  top: 50%;
+  width: 34px;
+  height: 34px;
+  margin: -17px 0 0 -17px;
   border-radius: 50%;
-  background: rgba(126, 202, 246, .92);
+  background:
+    radial-gradient(circle at 36% 30%, rgba(255,255,255,.78) 0 9%, rgba(186,228,255,.5) 20%, rgba(86,176,232,.48) 46%, rgba(42,132,206,.34) 66%, rgba(42,132,206,0) 78%);
   box-shadow:
-    16px -10px 0 -2px rgba(92, 178, 232, .88),
-    -18px -7px 0 -3px rgba(150, 214, 250, .86),
-    10px 12px 0 -3px rgba(64, 154, 220, .8),
-    -12px 13px 0 -2px rgba(112, 192, 240, .84),
-    0 -16px 0 -4px rgba(186, 228, 255, .9),
-    0 0 0 10px rgba(168, 220, 252, .32),
-    0 0 18px 6px rgba(120, 196, 240, .28);
+    inset 0 0 12px rgba(255,255,255,.5),
+    inset -4px -6px 10px rgba(36,118,190,.22),
+    0 0 18px 7px rgba(96,184,240,.38);
   opacity: 0;
-  transform: scale(.25);
+  transform: scale(.35);
   pointer-events: none;
-  z-index: 3;
+  z-index: 2;
+  transition: opacity .28s ease, transform .36s cubic-bezier(.45,.04,.72,.22);
 }
-.flip.splashing::after {
-  animation: water-splash .42s ease-out forwards;
+.flip.sucking::after {
+  opacity: 1;
+  transform: scale(8.2);
 }
-.flip.splashing .face {
+.flip.returning::after {
+  opacity: 0;
+  transform: scale(.4);
+  transition: opacity .3s ease, transform .38s cubic-bezier(.16,.84,.28,1);
+}
+.flip::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 16px;
+  height: 22px;
+  margin-left: -8px;
+  border-radius: 50% 50% 48% 52% / 38% 38% 62% 62%;
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255,255,255,.96) 0 16%, rgba(196,232,255,.72) 30%, rgba(78,168,232,.9) 62%, rgba(32,118,198,.88) 100%);
   box-shadow:
-    inset 0 0 0 1px rgba(126, 196, 240, .42),
-    inset 0 16px 26px rgba(176, 222, 252, .34);
+    inset -2px -3px 5px rgba(18,86,158,.22),
+    0 0 10px rgba(96,184,240,.45);
+  opacity: 0;
+  pointer-events: none;
+  z-index: 4;
 }
-@keyframes water-drop-fall {
-  0% { opacity: 0; transform: translateY(0) scale(.72); }
-  14% { opacity: 1; }
-  100% { opacity: 1; transform: translateY(108px) scale(1); }
+.flip.sucking::before {
+  opacity: 1;
+  animation: water-drop-settle .28s cubic-bezier(.2,.8,.3,1) both;
 }
-@keyframes water-splash {
-  0% { opacity: 0; transform: scale(.2); }
-  18% { opacity: 1; transform: scale(.85); }
-  100% { opacity: 0; transform: scale(1.85); }
+.flip.returning::before {
+  opacity: 0;
 }
-@keyframes card-drop-flip {
-  0% { transform: scaleX(1) scaleY(1); }
-  16% { transform: scaleX(1.03) scaleY(.94); }
-  48% { transform: scaleX(.04) scaleY(1.03); }
-  100% { transform: scaleX(1) scaleY(1); }
+@keyframes water-drop-settle {
+  0% { opacity: 0; transform: translateY(-10px) scale(.78); }
+  55% { opacity: 1; transform: translateY(2px) scale(1.04); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 .face {
   grid-area: 1 / 1;
@@ -4416,26 +4409,7 @@ try {
       function typeShown(card, done) {
         restoreFaces(card);
         var face = shownFace(card);
-        var full = faceText(face);
-        var duration = Math.min(680, Math.max(320, full.length * 7));
-        var start = null;
-        face.classList.add("typing");
-        face.textContent = "";
-        function tick(now) {
-          if (!card.classList.contains("busy")) return;
-          if (start === null) start = now;
-          var t = Math.min(1, (now - start) / duration);
-          var n = Math.round(full.length * t);
-          face.textContent = full.slice(0, n);
-          if (t < 1) {
-            window.requestAnimationFrame(tick);
-          } else {
-            face.textContent = full;
-            face.classList.remove("typing");
-            if (done) done();
-          }
-        }
-        window.requestAnimationFrame(tick);
+        typePlain(face, faceText(face), done);
       }
       function markItog(card) {
         var chapter = card.closest(".chapter");
@@ -4454,23 +4428,21 @@ try {
         markItog(flip);
         return;
       }
-      flip.classList.add("busy", "dropping");
-      flip.classList.remove("splashing");
+      flip.classList.add("busy", "sucking");
+      flip.classList.remove("returning");
       restoreFaces(flip);
       window.setTimeout(function () {
-        flip.classList.remove("dropping");
-        flip.classList.add("splashing");
+        flip.classList.toggle("on");
+        flip.classList.remove("sucking");
+        flip.classList.add("returning");
         window.setTimeout(function () {
-          flip.classList.toggle("on");
+          flip.classList.remove("returning");
+          markItog(flip);
           typeShown(flip, function () {
             flip.classList.remove("busy");
           });
-        }, 220);
-        window.setTimeout(function () {
-          flip.classList.remove("splashing");
-          markItog(flip);
-        }, 460);
-      }, 340);
+        }, 380);
+      }, 360);
       return;
     }
     var qa = event.target.closest(".qa");
@@ -4523,6 +4495,7 @@ try {
         showWrongPlaque();
       }
       result.hidden = false;
+      typePlain(result, result.textContent);
       return;
     }
   });
@@ -4547,8 +4520,8 @@ try {
     return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   }
 
-  function typeDuration(text) {
-    return Math.min(620, Math.max(280, String(text || "").length * 7));
+  function typeStepMs() {
+    return 16;
   }
 
   function typePlain(el, full, done) {
@@ -4564,18 +4537,22 @@ try {
       if (done) done();
       return;
     }
-    var start = null;
-    var duration = typeDuration(full);
+    var index = 0;
+    var last = null;
+    var step = typeStepMs();
     var token = String(Date.now()) + Math.random();
     el.setAttribute("data-typing", token);
     el.classList.add("typing");
     el.textContent = "";
     function tick(now) {
       if (el.getAttribute("data-typing") !== token) return;
-      if (start === null) start = now;
-      var t = Math.min(1, (now - start) / duration);
-      el.textContent = full.slice(0, Math.round(full.length * t));
-      if (t < 1) window.requestAnimationFrame(tick);
+      if (last === null) last = now;
+      while (index < full.length && now - last >= step) {
+        index += 1;
+        last += step;
+      }
+      el.textContent = full.slice(0, index);
+      if (index < full.length) window.requestAnimationFrame(tick);
       else {
         el.textContent = full;
         el.classList.remove("typing");
@@ -4584,6 +4561,19 @@ try {
       }
     }
     window.requestAnimationFrame(tick);
+  }
+
+  function typeQueue(items, done) {
+    var i = 0;
+    function next() {
+      if (i >= items.length) {
+        if (done) done();
+        return;
+      }
+      var item = items[i++];
+      typePlain(item.el, item.full, next);
+    }
+    next();
   }
 
   function wrapTyped(parent, skipSelector) {
@@ -4619,8 +4609,11 @@ try {
     var a = qa.querySelector(".a");
     var qSpan = wrapTyped(q, "small");
     var aSpan = wrapTyped(a, "strong");
-    typePlain(qSpan, qSpan.getAttribute("data-full"));
-    typePlain(aSpan, aSpan.getAttribute("data-full"));
+    if (!reduceMotionOn()) aSpan.textContent = "";
+    typeQueue([
+      { el: qSpan, full: qSpan.getAttribute("data-full") },
+      { el: aSpan, full: aSpan.getAttribute("data-full") }
+    ]);
   }
 
   function restoreCheckQuestion(qa) {
@@ -4648,16 +4641,19 @@ try {
     if (!panel) return;
     var quiz = panel.querySelector(".quiz");
     if (!quiz) return;
+    var items = [];
     var question = quiz.querySelector("p:not(.result)");
     if (question) {
       if (!question.getAttribute("data-full")) question.setAttribute("data-full", question.textContent);
-      typePlain(question, question.getAttribute("data-full"));
+      items.push({ el: question, full: question.getAttribute("data-full") });
     }
     var opts = quiz.querySelectorAll(".opt");
     for (var i = 0; i < opts.length; i++) {
       if (!opts[i].getAttribute("data-full")) opts[i].setAttribute("data-full", opts[i].textContent);
-      typePlain(opts[i], opts[i].getAttribute("data-full"));
+      if (!reduceMotionOn()) opts[i].textContent = "";
+      items.push({ el: opts[i], full: opts[i].getAttribute("data-full") });
     }
+    typeQueue(items);
   }
 
   function restoreQuizText(quiz) {
