@@ -476,6 +476,23 @@ html, body { overflow-x: hidden; }
 .flip.on .back { display: flex; }
 .face small, .q small { color: #d4bc86; display: block; margin-bottom: 6px; font-size: 14px; font-weight: 700; }
 .back small { color: var(--accent-2); }
+.face.typing::after,
+.typed-text.typing::after,
+.opt.typing::after,
+.quiz > p.typing::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 0.92em;
+  margin-left: 3px;
+  background: currentColor;
+  vertical-align: -0.08em;
+  animation: caret-blink .72s steps(1) infinite;
+}
+@keyframes caret-blink {
+  0%, 45% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
 .qa, .opt {
   display: block;
   width: 100%;
@@ -698,7 +715,7 @@ html, body { overflow-x: hidden; }
   .stats { flex-wrap: wrap; gap: 12px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .screen, .panel.on, .flip-inner, .flip::before, .flip::after, .progress-bar, .toast, .wrong-plaque, .eraser, .pencil, .check-surface, .side, .side-backdrop { transition: none; animation: none; }
+  .screen, .panel.on, .flip-inner, .flip::before, .flip::after, .face.typing::after, .typed-text.typing::after, .opt.typing::after, .quiz > p.typing::after, .progress-bar, .toast, .wrong-plaque, .eraser, .pencil, .check-surface, .side, .side-backdrop { transition: none; animation: none; }
   .wrong-plaque.fall { top: calc(100% + 90px); opacity: 0; }
   .check-block.erasing .check-surface, .check-block.writing .test-surface { clip-path: none; }
 }
@@ -4382,6 +4399,44 @@ try {
     if (flip) {
       if (flip.classList.contains("busy")) return;
       var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      function faceText(face) {
+        if (!face.getAttribute("data-full")) face.setAttribute("data-full", face.textContent);
+        return face.getAttribute("data-full");
+      }
+      function shownFace(card) {
+        return card.classList.contains("on") ? card.querySelector(".back") : card.querySelector(".front");
+      }
+      function restoreFaces(card) {
+        var faces = card.querySelectorAll(".face");
+        for (var i = 0; i < faces.length; i++) {
+          faces[i].classList.remove("typing");
+          faces[i].textContent = faceText(faces[i]);
+        }
+      }
+      function typeShown(card, done) {
+        restoreFaces(card);
+        var face = shownFace(card);
+        var full = faceText(face);
+        var duration = Math.min(680, Math.max(320, full.length * 7));
+        var start = null;
+        face.classList.add("typing");
+        face.textContent = "";
+        function tick(now) {
+          if (!card.classList.contains("busy")) return;
+          if (start === null) start = now;
+          var t = Math.min(1, (now - start) / duration);
+          var n = Math.round(full.length * t);
+          face.textContent = full.slice(0, n);
+          if (t < 1) {
+            window.requestAnimationFrame(tick);
+          } else {
+            face.textContent = full;
+            face.classList.remove("typing");
+            if (done) done();
+          }
+        }
+        window.requestAnimationFrame(tick);
+      }
       function markItog(card) {
         var chapter = card.closest(".chapter");
         if (!chapter) return;
@@ -4395,19 +4450,24 @@ try {
       }
       if (reduceMotion) {
         flip.classList.toggle("on");
+        restoreFaces(flip);
         markItog(flip);
         return;
       }
       flip.classList.add("busy", "dropping");
       flip.classList.remove("splashing");
+      restoreFaces(flip);
       window.setTimeout(function () {
         flip.classList.remove("dropping");
         flip.classList.add("splashing");
         window.setTimeout(function () {
           flip.classList.toggle("on");
+          typeShown(flip, function () {
+            flip.classList.remove("busy");
+          });
         }, 220);
         window.setTimeout(function () {
-          flip.classList.remove("splashing", "busy");
+          flip.classList.remove("splashing");
           markItog(flip);
         }, 460);
       }, 340);
@@ -4419,7 +4479,12 @@ try {
       var open = answer.hidden;
       answer.hidden = !open;
       qa.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) qa.setAttribute("data-opened", "1");
+      if (open) {
+        qa.setAttribute("data-opened", "1");
+        typeCheckQuestion(qa);
+      } else {
+        restoreCheckQuestion(qa);
+      }
       maybeUnlockTest(qa.closest(".chapter"));
       return;
     }
@@ -4431,6 +4496,7 @@ try {
     var opt = event.target.closest(".opt");
     if (opt) {
       var quiz = opt.closest(".quiz");
+      restoreQuizText(quiz);
       var options = quiz.querySelectorAll(".opt");
       var answerValue = quiz.getAttribute("data-answer");
       var result = quiz.querySelector(".result");
@@ -4476,6 +4542,115 @@ try {
   });
 
   var shuffleTries = 0;
+
+  function reduceMotionOn() {
+    return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }
+
+  function typeDuration(text) {
+    return Math.min(620, Math.max(280, String(text || "").length * 7));
+  }
+
+  function typePlain(el, full, done) {
+    if (!el) {
+      if (done) done();
+      return;
+    }
+    full = full == null ? "" : String(full);
+    el.setAttribute("data-full", full);
+    if (reduceMotionOn()) {
+      el.classList.remove("typing");
+      el.textContent = full;
+      if (done) done();
+      return;
+    }
+    var start = null;
+    var duration = typeDuration(full);
+    var token = String(Date.now()) + Math.random();
+    el.setAttribute("data-typing", token);
+    el.classList.add("typing");
+    el.textContent = "";
+    function tick(now) {
+      if (el.getAttribute("data-typing") !== token) return;
+      if (start === null) start = now;
+      var t = Math.min(1, (now - start) / duration);
+      el.textContent = full.slice(0, Math.round(full.length * t));
+      if (t < 1) window.requestAnimationFrame(tick);
+      else {
+        el.textContent = full;
+        el.classList.remove("typing");
+        el.removeAttribute("data-typing");
+        if (done) done();
+      }
+    }
+    window.requestAnimationFrame(tick);
+  }
+
+  function wrapTyped(parent, skipSelector) {
+    if (!parent) return null;
+    var span = parent.querySelector(":scope > .typed-text");
+    if (span) return span;
+    span = document.createElement("span");
+    span.className = "typed-text";
+    var text = "";
+    var nodes = [];
+    for (var i = 0; i < parent.childNodes.length; i++) {
+      var node = parent.childNodes[i];
+      if (skipSelector && node.nodeType === 1 && node.matches(skipSelector)) continue;
+      nodes.push(node);
+      text += node.textContent;
+    }
+    span.setAttribute("data-full", text);
+    for (var r = 0; r < nodes.length; r++) parent.removeChild(nodes[r]);
+    parent.appendChild(span);
+    span.textContent = text;
+    return span;
+  }
+
+  function restoreTyped(el) {
+    if (!el) return;
+    el.removeAttribute("data-typing");
+    el.classList.remove("typing");
+    if (el.getAttribute("data-full") != null) el.textContent = el.getAttribute("data-full");
+  }
+
+  function typeCheckQuestion(qa) {
+    var q = qa.querySelector(".q");
+    var a = qa.querySelector(".a");
+    var qSpan = wrapTyped(q, "small");
+    var aSpan = wrapTyped(a, "strong");
+    typePlain(qSpan, qSpan.getAttribute("data-full"));
+    typePlain(aSpan, aSpan.getAttribute("data-full"));
+  }
+
+  function restoreCheckQuestion(qa) {
+    restoreTyped(qa.querySelector(".q .typed-text"));
+    restoreTyped(qa.querySelector(".a .typed-text"));
+  }
+
+  function typeQuiz(panel) {
+    if (!panel) return;
+    var quiz = panel.querySelector(".quiz");
+    if (!quiz) return;
+    var question = quiz.querySelector("p:not(.result)");
+    if (question) {
+      if (!question.getAttribute("data-full")) question.setAttribute("data-full", question.textContent);
+      typePlain(question, question.getAttribute("data-full"));
+    }
+    var opts = quiz.querySelectorAll(".opt");
+    for (var i = 0; i < opts.length; i++) {
+      if (!opts[i].getAttribute("data-full")) opts[i].setAttribute("data-full", opts[i].textContent);
+      typePlain(opts[i], opts[i].getAttribute("data-full"));
+    }
+  }
+
+  function restoreQuizText(quiz) {
+    if (!quiz) return;
+    restoreTyped(quiz.querySelector("p:not(.result)"));
+    var opts = quiz.querySelectorAll(".opt");
+    for (var i = 0; i < opts.length; i++) restoreTyped(opts[i]);
+  }
+
   function shuffleQuizzes() {
     var quizzes = document.querySelectorAll(".quiz");
     var positions = [];
@@ -4509,6 +4684,7 @@ try {
     var testSurface = panel.querySelector(".test-surface");
     if (checkSurface) checkSurface.hidden = true;
     if (testSurface) testSurface.hidden = false;
+    typeQuiz(panel);
   }
 
   function startTest(panel) {
