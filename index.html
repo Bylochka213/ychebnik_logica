@@ -673,14 +673,17 @@ html, body { overflow-x: hidden; }
   .stats { flex-wrap: wrap; gap: 12px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .screen, .panel.on, .flip-inner, .flip::before, .flip::after, .face.typing::after, .typed-text.typing::after, .opt.typing::after, .quiz > p.typing::after, .practice-card, .practice-a.typing::after, .progress-bar, .toast, .wrong-plaque, .check-surface, .test-surface, .side, .side-backdrop { transition: none; animation: none; }
+  .screen, .panel.on, .flip-inner, .flip::before, .flip::after, .face.typing::after, .typed-text.typing::after, .opt.typing::after, .quiz > p.typing::after, .practice-card, .practice-ghost, .practice-a.typing::after, .progress-bar, .toast, .wrong-plaque, .check-surface, .test-surface, .side, .side-backdrop { transition: none; animation: none; }
   .wrong-plaque.fall { top: calc(100% + 90px); opacity: 0; }
 }
 
 
 .screen.practice {
   overflow: hidden;
-  padding: 24px 28px 20px;
+  padding: 22px 28px 18px;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(184,154,106,.16), transparent 28%),
+    radial-gradient(circle at 88% 82%, rgba(77,95,154,.16), transparent 32%);
 }
 .screen.practice.active,
 .screen.practice.out-left,
@@ -698,32 +701,100 @@ html, body { overflow-x: hidden; }
   width: 100%;
   margin: 0 auto;
 }
+.practice-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+.practice-ghost {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  top: 10px;
+  bottom: 0;
+  border-radius: 22px;
+  pointer-events: none;
+  background: linear-gradient(180deg, #f4f1ea 0%, #ece8f4 100%);
+  border: 1px solid #ddd6c8;
+  box-shadow: 0 8px 18px rgba(36, 34, 51, .06);
+}
+.practice-ghost-2 {
+  left: 20px;
+  right: 20px;
+  top: 18px;
+  background: linear-gradient(180deg, #efeaf6 0%, #e4e0ee 100%);
+  border-color: #d4cfe0;
+}
 .practice-card {
+  position: relative;
+  z-index: 1;
   flex: 1 1 auto;
   min-height: 0;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   text-align: left;
-  background: var(--paper);
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.72), rgba(252,251,254,.96)),
+    linear-gradient(135deg, #fffdf8 0%, #f7f5fb 58%, #eef1f8 100%);
   color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: 18px;
-  padding: 22px 20px;
-  box-shadow: var(--shadow);
-  touch-action: pan-y;
+  border: 1px solid #ddd6c8;
+  border-radius: 22px;
+  padding: 22px 22px 18px 28px;
+  box-shadow:
+    0 1px 0 rgba(255,255,255,.8) inset,
+    0 14px 32px rgba(45, 42, 69, .12);
+  touch-action: none;
   user-select: none;
-  transform: translateX(0);
+  transform: translate3d(0,0,0);
   opacity: 1;
+  will-change: transform, opacity;
+}
+.practice-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 10px;
+  background: linear-gradient(180deg, #4a4570 0%, #3a3658 100%);
+  box-shadow: inset -2px 0 0 #d4bc86;
+}
+.practice-card::after {
+  content: "";
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 54px;
+  height: 54px;
+  border: 2px solid rgba(77,95,154,.22);
+  border-radius: 50%;
+  box-shadow: 16px 10px 0 -2px rgba(184,154,106,.18), 16px 10px 0 0 rgba(77,95,154,.16);
+  pointer-events: none;
 }
 .practice-card.dragging { transition: none; }
 .practice-kicker {
   margin: 0;
-  color: var(--accent-2);
-  font-size: 14px;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #8a7044;
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.practice-kicker::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d4bc86;
+  box-shadow: 0 0 0 4px rgba(212,188,134,.22);
 }
 .practice-q, .practice-a {
   margin: 0;
@@ -731,13 +802,30 @@ html, body { overflow-x: hidden; }
   line-height: 1.4;
   font-weight: 650;
 }
-.practice-a { color: #243044; }
+.practice-q { color: #242433; }
+.practice-a {
+  color: #243044;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(224,228,244,.72);
+  border-left: 3px solid #4d5f9a;
+}
 .practice-a[hidden] { display: none; }
 .practice-hint {
   margin: 0;
-  color: var(--muted);
-  font-size: 15px;
-  font-weight: 600;
+  align-self: flex-start;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f3eee3;
+  color: #6a5a3c;
+  font-size: 14px;
+  font-weight: 700;
+}
+.practice-swipe {
+  margin: 2px 0 0;
+  color: #6d6a80;
+  font-size: 13px;
+  font-weight: 650;
 }
 .practice-nav {
   display: flex;
@@ -748,13 +836,14 @@ html, body { overflow-x: hidden; }
 .practice-nav button {
   min-width: 72px;
   min-height: 52px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--accent);
+  border: 1px solid #d4bc86;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #5a6eae 0%, #3d4d82 100%);
   color: #f7fbfb;
   font-size: 28px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 8px 16px rgba(45, 42, 69, .16);
 }
 .practice-a.typing::after {
   content: "";
@@ -767,10 +856,17 @@ html, body { overflow-x: hidden; }
   animation: caret-blink .72s steps(1) infinite;
 }
 @media (max-width: 860px) {
-  .screen.practice { padding: 72px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
-  .practice-card { padding: 16px 14px; gap: 10px; }
+  .screen.practice { padding: 70px 12px calc(10px + env(safe-area-inset-bottom, 0px)); }
+  .practice-wrap { gap: 10px; }
+  .practice-ghost { left: 8px; right: 8px; top: 8px; border-radius: 18px; }
+  .practice-ghost-2 { left: 16px; right: 16px; top: 14px; }
+  .practice-card { padding: 16px 14px 12px 20px; gap: 8px; border-radius: 18px; }
+  .practice-card::after { width: 40px; height: 40px; top: 12px; right: 12px; }
   .practice-q, .practice-a { font-size: 18px; line-height: 1.35; }
-  .practice-nav button { min-height: 48px; font-size: 26px; }
+  .practice-a { padding: 8px 10px; }
+  .practice-hint { font-size: 13px; padding: 5px 10px; }
+  .practice-swipe { font-size: 12px; }
+  .practice-nav button { min-height: 46px; min-width: 68px; font-size: 24px; }
 }
 .formula {
   font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
@@ -964,12 +1060,17 @@ try {
 
     <section class="screen practice" id="screen-practice">
       <div class="practice-wrap">
-        <button type="button" class="practice-card" id="practice-card">
-          <p class="practice-kicker">Карточки</p>
-          <p class="practice-q" id="practice-q"></p>
-          <p class="practice-a" id="practice-a" hidden></p>
-          <p class="practice-hint" id="practice-hint">Нажми, чтобы проверить</p>
-        </button>
+        <div class="practice-stage">
+          <span class="practice-ghost practice-ghost-2" aria-hidden="true"></span>
+          <span class="practice-ghost practice-ghost-1" aria-hidden="true"></span>
+          <button type="button" class="practice-card" id="practice-card">
+            <p class="practice-kicker">Вопрос</p>
+            <p class="practice-q" id="practice-q"></p>
+            <p class="practice-a" id="practice-a" hidden></p>
+            <p class="practice-hint" id="practice-hint">Нажми, чтобы проверить</p>
+            <p class="practice-swipe">← назад · вперёд →</p>
+          </button>
+        </div>
         <div class="practice-nav">
           <button type="button" id="practice-prev" aria-label="Предыдущая карточка">←</button>
           <button type="button" id="practice-next" aria-label="Следующая карточка">→</button>
@@ -4864,6 +4965,7 @@ try {
     face.style.transform = "";
     face.style.opacity = "";
     face.classList.remove("dragging");
+    face.classList.toggle("checked", !!checked);
   }
 
   function startPractice() {
@@ -4884,18 +4986,30 @@ try {
     if (!card || !aEl || !aEl.hidden) return;
     aEl.hidden = false;
     if (hint) hint.hidden = true;
+    var face = document.getElementById("practice-card");
+    if (face) face.classList.add("checked");
     typePlain(aEl, card.a);
+  }
+
+  function practiceSnapBack(face) {
+    if (!face) return;
+    face.style.transition = "transform .28s cubic-bezier(.22,.8,.28,1), opacity .22s ease";
+    face.style.transform = "translate3d(0,0,0)";
+    face.style.opacity = "1";
   }
 
   function practiceShift(dir) {
     if (practiceBusy || current !== "practice") return;
-    if (dir < 0 && practiceIndex <= 0) return;
     var face = document.getElementById("practice-card");
     if (!face) return;
+    if (dir < 0 && practiceIndex <= 0) {
+      practiceSnapBack(face);
+      return;
+    }
     practiceBusy = true;
     var reduce = reduceMotionOn();
-    var outX = dir > 0 ? "110%" : "-110%";
-    var inX = dir > 0 ? "-28%" : "28%";
+    var outX = dir > 0 ? "112%" : "-112%";
+    var inX = dir > 0 ? "-18%" : "18%";
     function finish() {
       if (dir > 0) {
         if (practiceIndex === practiceHistory.length - 1) practiceHistory.push(randomPracticeCard());
@@ -4909,23 +5023,25 @@ try {
         return;
       }
       face.style.transition = "none";
-      face.style.transform = "translateX(" + inX + ")";
-      face.style.opacity = "0";
+      face.style.transform = "translate3d(" + inX + ",0,0)";
+      face.style.opacity = "0.18";
       window.requestAnimationFrame(function () {
-        face.style.transition = "transform .32s cubic-bezier(.22,.8,.28,1), opacity .28s ease";
-        face.style.transform = "translateX(0)";
-        face.style.opacity = "1";
-        window.setTimeout(function () { practiceBusy = false; }, 340);
+        window.requestAnimationFrame(function () {
+          face.style.transition = "transform .38s cubic-bezier(.22,.8,.28,1), opacity .32s ease";
+          face.style.transform = "translate3d(0,0,0)";
+          face.style.opacity = "1";
+          window.setTimeout(function () { practiceBusy = false; }, 400);
+        });
       });
     }
     if (reduce) {
       finish();
       return;
     }
-    face.style.transition = "transform .32s cubic-bezier(.22,.8,.28,1), opacity .28s ease";
-    face.style.transform = "translateX(" + outX + ")";
-    face.style.opacity = "0";
-    window.setTimeout(finish, 320);
+    face.style.transition = "transform .38s cubic-bezier(.22,.8,.28,1), opacity .32s ease";
+    face.style.transform = "translate3d(" + outX + ",0,0)";
+    face.style.opacity = "0.12";
+    window.setTimeout(finish, 380);
   }
 
   function bindPractice() {
@@ -4959,7 +5075,10 @@ try {
       var dy = event.clientY - startY;
       if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
       if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 24) return;
-      face.style.transform = "translateX(" + dx + "px)";
+      var shown = dx;
+      if (practiceIndex <= 0 && dx < 0) shown = dx * 0.34;
+      face.style.transform = "translate3d(" + shown + "px,0,0)";
+      face.style.opacity = String(Math.max(0.72, 1 - Math.abs(shown) / 420));
     });
     function endDrag(event) {
       if (!dragging) return;
@@ -4968,10 +5087,16 @@ try {
       if (dx > 72) {
         swiped = true;
         practiceShift(1);
+        dx = 0;
         return;
       }
-      face.style.transition = "transform .24s cubic-bezier(.22,.8,.28,1)";
-      face.style.transform = "translateX(0)";
+      if (dx < -72) {
+        swiped = true;
+        practiceShift(-1);
+        dx = 0;
+        return;
+      }
+      practiceSnapBack(face);
       if (Math.abs(dx) < 10) checkPractice();
       dx = 0;
     }
