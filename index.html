@@ -4682,5 +4682,126 @@ try {
 })();
 
 </script>
+<script>
+(function () {
+  var VISIT_URL = "https://textdb.dev/api/data/2e7133e0-60bc-4e0d-a03f-8843fb983812";
+  var current = null;
+  var started = false;
+  var queue = Promise.resolve();
+
+  function parseVisits(text) {
+    var data = JSON.parse(text);
+    if (typeof data === "string") data = JSON.parse(data);
+    if (!data || typeof data !== "object") data = {};
+    if (!Array.isArray(data.visits)) data.visits = [];
+    return data;
+  }
+
+  function loadVisits() {
+    return fetch(VISIT_URL, { method: "GET", cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("load");
+      return res.text();
+    }).then(parseVisits);
+  }
+
+  function saveVisits(data) {
+    return fetch(VISIT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data),
+      keepalive: true
+    }).then(function (res) {
+      if (!res.ok) throw new Error("save");
+      return res.text();
+    });
+  }
+
+  function enqueue(task) {
+    queue = queue.then(task, task);
+    return queue;
+  }
+
+  function upsertVisit(visit) {
+    return loadVisits().then(function (store) {
+      var found = false;
+      for (var i = 0; i < store.visits.length; i++) {
+        if (store.visits[i] && store.visits[i].id === visit.id) {
+          store.visits[i] = visit;
+          found = true;
+          break;
+        }
+      }
+      if (!found) store.visits.push(visit);
+      if (store.visits.length > 300) store.visits = store.visits.slice(-300);
+      return saveVisits(store);
+    });
+  }
+
+  function browserName(ua) {
+    if (/Edg\//.test(ua)) return "Edge";
+    if (/Firefox\//.test(ua)) return "Firefox";
+    if (/Chrome\//.test(ua) || /CriOS\//.test(ua)) return "Chrome";
+    if (/Safari\//.test(ua)) return "Safari";
+    return "Другой";
+  }
+
+  function deviceInfo() {
+    var ua = navigator.userAgent || "";
+    var viewW = window.innerWidth || screen.width || 0;
+    var viewH = window.innerHeight || screen.height || 0;
+    var phone = /Mobi|Android|iPhone|iPad|iPod/i.test(ua) || viewW <= 860;
+    return {
+      kind: phone ? "телефон" : "компьютер",
+      browser: browserName(ua),
+      screen: String(screen.width || viewW) + "×" + String(screen.height || viewH)
+    };
+  }
+
+  function startVisit() {
+    if (document.body.classList.contains("locked")) return;
+    if (current && !current.exit) return;
+    current = {
+      id: "v" + String(Date.now()) + "-" + String(Math.floor(Math.random() * 1e9)),
+      entry: new Date().toISOString(),
+      exit: "",
+      device: deviceInfo()
+    };
+    enqueue(function () {
+      return upsertVisit(current).catch(function () {});
+    });
+  }
+
+  function endVisit() {
+    if (!current || current.exit) return;
+    current.exit = new Date().toISOString();
+    var snapshot = {
+      id: current.id,
+      entry: current.entry,
+      exit: current.exit,
+      device: current.device
+    };
+    enqueue(function () {
+      return upsertVisit(snapshot).catch(function () {});
+    });
+  }
+
+  function watchUnlock() {
+    if (started) return;
+    started = true;
+    if (!document.body.classList.contains("locked")) startVisit();
+    var observer = new MutationObserver(function () {
+      if (!document.body.classList.contains("locked")) startVisit();
+    });
+    observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  }
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "hidden") endVisit();
+    else if (document.visibilityState === "visible") startVisit();
+  });
+  window.addEventListener("pagehide", endVisit);
+  watchUnlock();
+})();
+</script>
 </body>
 </html>

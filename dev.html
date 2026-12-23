@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Отчёты посещений</title>
+<style>
+:root {
+  --bg: #eceaf3;
+  --paper: #fcfbfe;
+  --ink: #242433;
+  --muted: #5c5a6e;
+  --line: #d8d5e4;
+  --accent: #4d5f9a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  color: var(--ink);
+  background: var(--bg);
+  font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+}
+body.locked #dev-app { display: none; }
+body:not(.locked) #dev-gate { display: none; }
+#dev-gate {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px 40px;
+}
+.gate-card {
+  width: min(440px, 100%);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 28px 22px 24px;
+  box-shadow: 0 10px 28px rgba(36, 34, 51, .08);
+}
+.gate-card h1 { margin: 0 0 10px; font-size: 32px; line-height: 1.15; }
+.gate-card p { margin: 0 0 18px; color: var(--muted); font-size: 18px; }
+.gate-card label { display: block; margin: 0 0 8px; font-weight: 700; }
+.gate-card input {
+  width: 100%;
+  min-height: 56px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  font-size: 20px;
+  letter-spacing: .04em;
+}
+.gate-card button {
+  width: 100%;
+  margin-top: 14px;
+  min-height: 60px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #f7fbfb;
+  font-size: 20px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.gate-card button[disabled] { opacity: .7; cursor: default; }
+.gate-msg { min-height: 24px; margin: 12px 0 0; color: #a33b3b; font-size: 17px; font-weight: 700; }
+#dev-app { max-width: 980px; margin: 0 auto; padding: 28px 16px 48px; }
+#dev-app h1 { margin: 0 0 8px; font-size: 32px; }
+.lead { margin: 0 0 18px; color: var(--muted); font-size: 18px; }
+.toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
+.toolbar button {
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  padding: 10px 16px;
+  background: var(--accent);
+  color: #f7fbfb;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.status { min-height: 24px; margin: 0 0 12px; color: var(--muted); }
+.table-wrap { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
+table { width: 100%; border-collapse: collapse; }
+th, td { padding: 12px 14px; text-align: left; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 14px; color: var(--muted); }
+td { font-size: 16px; }
+.empty { padding: 22px 16px; color: var(--muted); }
+@media (max-width: 860px) {
+  .gate-card h1, #dev-app h1 { font-size: 28px; }
+  th, td { font-size: 15px; padding: 10px; }
+}
+</style>
+</head>
+<body class="locked">
+<div id="dev-gate">
+  <form class="gate-card" id="dev-form" autocomplete="off">
+    <h1>Код доступа</h1>
+    <p>Введите код, чтобы открыть отчёты.</p>
+    <label for="dev-code">Код</label>
+    <input id="dev-code" name="code" type="text" inputmode="text" autocapitalize="characters" spellcheck="false">
+    <button type="submit" id="dev-submit">Открыть</button>
+    <p class="gate-msg" id="dev-msg" role="status"></p>
+  </form>
+</div>
+<main id="dev-app">
+  <h1>Отчёты посещений</h1>
+  <p class="lead">Время входа, время выхода и устройство.</p>
+  <div class="toolbar">
+    <button type="button" id="dev-refresh">Обновить</button>
+  </div>
+  <p class="status" id="dev-status"></p>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Вход</th>
+          <th>Выход</th>
+          <th>Устройство</th>
+          <th>Браузер</th>
+          <th>Экран</th>
+        </tr>
+      </thead>
+      <tbody id="dev-rows"></tbody>
+    </table>
+    <p class="empty" id="dev-empty" hidden>Пока нет записей.</p>
+  </div>
+</main>
+<script>
+(function () {
+  var ACCESS_KEY = "uchebnik-logika-dev-access";
+  var MASTER_HASH = "d7cada11a311e12ceb3d848450a6e9e88e266e3d80438aa600c892acf01ea634";
+  var VISIT_URL = "https://textdb.dev/api/data/2e7133e0-60bc-4e0d-a03f-8843fb983812";
+  var form = document.getElementById("dev-form");
+  var input = document.getElementById("dev-code");
+  var button = document.getElementById("dev-submit");
+  var msg = document.getElementById("dev-msg");
+  var rows = document.getElementById("dev-rows");
+  var empty = document.getElementById("dev-empty");
+  var status = document.getElementById("dev-status");
+
+  function normalizeCode(value) {
+    return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+
+  function sha256Hex(text) {
+    if (!window.crypto || !crypto.subtle || !window.TextEncoder) {
+      return Promise.reject(new Error("hash"));
+    }
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)).then(function (buf) {
+      return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+        return ("0" + b.toString(16)).slice(-2);
+      }).join("");
+    });
+  }
+
+  function parseVisits(text) {
+    var data = JSON.parse(text);
+    if (typeof data === "string") data = JSON.parse(data);
+    if (!data || typeof data !== "object") data = {};
+    if (!Array.isArray(data.visits)) data.visits = [];
+    return data;
+  }
+
+  function formatTime(value) {
+    if (!value) return "ещё открыт";
+    var date = new Date(value);
+    if (isNaN(date.getTime())) return String(value);
+    return date.toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК";
+  }
+
+  function render(visits) {
+    rows.textContent = "";
+    var list = visits.slice().reverse();
+    empty.hidden = list.length > 0;
+    for (var i = 0; i < list.length; i++) {
+      var visit = list[i] || {};
+      var device = visit.device || {};
+      var tr = document.createElement("tr");
+      var cells = [
+        formatTime(visit.entry),
+        formatTime(visit.exit),
+        device.kind || "",
+        device.browser || "",
+        device.screen || ""
+      ];
+      for (var c = 0; c < cells.length; c++) {
+        var td = document.createElement("td");
+        td.textContent = cells[c];
+        tr.appendChild(td);
+      }
+      rows.appendChild(tr);
+    }
+    status.textContent = list.length ? ("Записей: " + list.length) : "";
+  }
+
+  function loadReports() {
+    status.textContent = "Загрузка…";
+    return fetch(VISIT_URL, { method: "GET", cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("load");
+      return res.text();
+    }).then(parseVisits).then(function (store) {
+      render(store.visits);
+    }).catch(function () {
+      status.textContent = "Не удалось загрузить отчёты";
+    });
+  }
+
+  function unlock() {
+    document.body.classList.remove("locked");
+    loadReports();
+  }
+
+  try {
+    if (localStorage.getItem(ACCESS_KEY) === MASTER_HASH) unlock();
+  } catch (e) {}
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+    var normalized = normalizeCode(input.value);
+    if (!normalized) {
+      msg.textContent = "Введите код";
+      return;
+    }
+    msg.textContent = "";
+    button.disabled = true;
+    sha256Hex(normalized).then(function (hash) {
+      if (hash !== MASTER_HASH) {
+        msg.textContent = "Неверный код";
+        return;
+      }
+      try { localStorage.setItem(ACCESS_KEY, hash); } catch (e) {}
+      unlock();
+    }).catch(function () {
+      msg.textContent = "Не удалось проверить код";
+    }).then(function () {
+      button.disabled = false;
+    });
+  });
+
+  document.getElementById("dev-refresh").addEventListener("click", function () {
+    if (!document.body.classList.contains("locked")) loadReports();
+  });
+})();
+</script>
+</body>
+</html>
