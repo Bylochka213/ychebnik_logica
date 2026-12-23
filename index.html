@@ -673,10 +673,105 @@ html, body { overflow-x: hidden; }
   .stats { flex-wrap: wrap; gap: 12px 18px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .screen, .panel.on, .flip-inner, .flip::before, .flip::after, .face.typing::after, .typed-text.typing::after, .opt.typing::after, .quiz > p.typing::after, .progress-bar, .toast, .wrong-plaque, .check-surface, .test-surface, .side, .side-backdrop { transition: none; animation: none; }
+  .screen, .panel.on, .flip-inner, .flip::before, .flip::after, .face.typing::after, .typed-text.typing::after, .opt.typing::after, .quiz > p.typing::after, .practice-card, .practice-a.typing::after, .progress-bar, .toast, .wrong-plaque, .check-surface, .test-surface, .side, .side-backdrop { transition: none; animation: none; }
   .wrong-plaque.fall { top: calc(100% + 90px); opacity: 0; }
 }
 
+
+.screen.practice {
+  overflow: hidden;
+  padding: 24px 28px 20px;
+}
+.screen.practice.active,
+.screen.practice.out-left,
+.screen.practice.out-right {
+  display: flex;
+  flex-direction: column;
+}
+.practice-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  width: 100%;
+  margin: 0 auto;
+}
+.practice-card {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 22px 20px;
+  box-shadow: var(--shadow);
+  touch-action: pan-y;
+  user-select: none;
+  transform: translateX(0);
+  opacity: 1;
+}
+.practice-card.dragging { transition: none; }
+.practice-kicker {
+  margin: 0;
+  color: var(--accent-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+.practice-q, .practice-a {
+  margin: 0;
+  font-size: 22px;
+  line-height: 1.4;
+  font-weight: 650;
+}
+.practice-a { color: #243044; }
+.practice-a[hidden] { display: none; }
+.practice-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  font-weight: 600;
+}
+.practice-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex: 0 0 auto;
+}
+.practice-nav button {
+  min-width: 72px;
+  min-height: 52px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #f7fbfb;
+  font-size: 28px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.practice-a.typing::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 0.92em;
+  margin-left: 3px;
+  background: currentColor;
+  vertical-align: -0.08em;
+  animation: caret-blink .72s steps(1) infinite;
+}
+@media (max-width: 860px) {
+  .screen.practice { padding: 72px 12px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .practice-card { padding: 16px 14px; gap: 10px; }
+  .practice-q, .practice-a { font-size: 18px; line-height: 1.35; }
+  .practice-nav button { min-height: 48px; font-size: 26px; }
+}
 .formula {
   font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", monospace;
   background: #f3f1f8;
@@ -861,11 +956,26 @@ try {
       <p class="progress-text" id="progress-text">Прогресс 0%</p>
     </div>
     <div class="side-list" id="side-list">
-      <button type="button" class="side-item" data-go="glava-1"><span>1</span><b>Предмет логики</b></button><button type="button" class="side-item" data-go="glava-2"><span>2</span><b>Формальная и диалектическая</b></button><button type="button" class="side-item" data-go="glava-3"><span>3</span><b>Традиционная и математическая</b></button><button type="button" class="side-item" data-go="glava-4"><span>4</span><b>Метод формализации</b></button><button type="button" class="side-item" data-go="glava-5"><span>5</span><b>Значение логики</b></button><button type="button" class="side-item" data-go="glava-6"><span>6</span><b>Сущность понятия</b></button><button type="button" class="side-item" data-go="glava-7"><span>7</span><b>Понятие и слово</b></button><button type="button" class="side-item" data-go="glava-8"><span>8</span><b>Понятие и представление</b></button><button type="button" class="side-item" data-go="glava-9"><span>9</span><b>Объем и содержание</b></button><button type="button" class="side-item" data-go="glava-10"><span>10</span><b>Виды по содержанию</b></button><button type="button" class="side-item" data-go="glava-11"><span>11</span><b>Виды по объему</b></button><button type="button" class="side-item" data-go="glava-12"><span>12</span><b>Совместимые отношения</b></button><button type="button" class="side-item" data-go="glava-13"><span>13</span><b>Несовместимые отношения</b></button><button type="button" class="side-item" data-go="glava-14"><span>14</span><b>Определение понятий</b></button><button type="button" class="side-item" data-go="glava-15"><span>15</span><b>Правила определения</b></button><button type="button" class="side-item" data-go="glava-16"><span>16</span><b>Приемы вместо определения</b></button><button type="button" class="side-item" data-go="glava-17"><span>17</span><b>Деление понятий</b></button><button type="button" class="side-item" data-go="glava-18"><span>18</span><b>Правила деления</b></button><button type="button" class="side-item" data-go="glava-19"><span>19</span><b>Приемы вместо деления</b></button><button type="button" class="side-item" data-go="glava-20"><span>20</span><b>Простые суждения</b></button><button type="button" class="side-item" data-go="glava-21"><span>21</span><b>Суждение и предложение</b></button><button type="button" class="side-item" data-go="glava-22"><span>22</span><b>Виды простых суждений</b></button><button type="button" class="side-item" data-go="glava-23"><span>23</span><b>Логический смысл суждения</b></button><button type="button" class="side-item" data-go="glava-24"><span>24</span><b>Распределение терминов</b></button><button type="button" class="side-item" data-go="glava-25"><span>25</span><b>Логический квадрат</b></button><button type="button" class="side-item" data-go="glava-26"><span>26</span><b>Сложные суждения</b></button><button type="button" class="side-item" data-go="glava-27"><span>27</span><b>Закон тождества</b></button><button type="button" class="side-item" data-go="glava-28"><span>28</span><b>Закон противоречия</b></button><button type="button" class="side-item" data-go="glava-29"><span>29</span><b>Исключенное третье</b></button><button type="button" class="side-item" data-go="glava-30"><span>30</span><b>Достаточное основание</b></button><button type="button" class="side-item" data-go="glava-31"><span>31</span><b>Непосредственные выводы</b></button><button type="button" class="side-item" data-go="glava-32"><span>32</span><b>Простой силлогизм</b></button><button type="button" class="side-item" data-go="glava-33"><span>33</span><b>Правила силлогизма</b></button><button type="button" class="side-item" data-go="glava-34"><span>34</span><b>Первая фигура</b></button><button type="button" class="side-item" data-go="glava-35"><span>35</span><b>Вторая фигура</b></button><button type="button" class="side-item" data-go="glava-36"><span>36</span><b>Третья фигура</b></button><button type="button" class="side-item" data-go="glava-37"><span>37</span><b>Обоснованность выводов</b></button><button type="button" class="side-item" data-go="glava-38"><span>38</span><b>Условный силлогизм</b></button><button type="button" class="side-item" data-go="glava-39"><span>39</span><b>Разделительный силлогизм</b></button><button type="button" class="side-item" data-go="glava-40"><span>40</span><b>Полная индукция</b></button><button type="button" class="side-item" data-go="glava-41"><span>41</span><b>Индукция и дедукция</b></button><button type="button" class="side-item" data-go="glava-42"><span>42</span><b>Популярная индукция</b></button><button type="button" class="side-item" data-go="glava-43"><span>43</span><b>Метод сходства</b></button><button type="button" class="side-item" data-go="glava-44"><span>44</span><b>Метод различия</b></button><button type="button" class="side-item" data-go="glava-45"><span>45</span><b>Метод остатков</b></button><button type="button" class="side-item" data-go="glava-46"><span>46</span><b>Сопутствующие изменения</b></button><button type="button" class="side-item" data-go="glava-47"><span>47</span><b>Аналогия</b></button><button type="button" class="side-item" data-go="glava-48"><span>48</span><b>Доказательство</b></button><button type="button" class="side-item" data-go="glava-49"><span>49</span><b>Правила тезиса</b></button><button type="button" class="side-item" data-go="glava-50"><span>50</span><b>Правила аргумента</b></button><button type="button" class="side-item" data-go="glava-51"><span>51</span><b>Правила демонстрации</b></button><button type="button" class="side-item" data-go="glava-52"><span>52</span><b>Виды доказательств</b></button><button type="button" class="side-item" data-go="glava-53"><span>53</span><b>Опровержение</b></button><button type="button" class="side-item" data-go="glava-54"><span>54</span><b>Гипотеза и теория</b></button><button type="button" class="side-item" data-go="glava-55"><span>55</span><b>Итоговый тест</b></button>
+      <button type="button" class="side-item" data-go="practice"><span></span><b>Карточки</b></button><button type="button" class="side-item" data-go="glava-1"><span>1</span><b>Предмет логики</b></button><button type="button" class="side-item" data-go="glava-2"><span>2</span><b>Формальная и диалектическая</b></button><button type="button" class="side-item" data-go="glava-3"><span>3</span><b>Традиционная и математическая</b></button><button type="button" class="side-item" data-go="glava-4"><span>4</span><b>Метод формализации</b></button><button type="button" class="side-item" data-go="glava-5"><span>5</span><b>Значение логики</b></button><button type="button" class="side-item" data-go="glava-6"><span>6</span><b>Сущность понятия</b></button><button type="button" class="side-item" data-go="glava-7"><span>7</span><b>Понятие и слово</b></button><button type="button" class="side-item" data-go="glava-8"><span>8</span><b>Понятие и представление</b></button><button type="button" class="side-item" data-go="glava-9"><span>9</span><b>Объем и содержание</b></button><button type="button" class="side-item" data-go="glava-10"><span>10</span><b>Виды по содержанию</b></button><button type="button" class="side-item" data-go="glava-11"><span>11</span><b>Виды по объему</b></button><button type="button" class="side-item" data-go="glava-12"><span>12</span><b>Совместимые отношения</b></button><button type="button" class="side-item" data-go="glava-13"><span>13</span><b>Несовместимые отношения</b></button><button type="button" class="side-item" data-go="glava-14"><span>14</span><b>Определение понятий</b></button><button type="button" class="side-item" data-go="glava-15"><span>15</span><b>Правила определения</b></button><button type="button" class="side-item" data-go="glava-16"><span>16</span><b>Приемы вместо определения</b></button><button type="button" class="side-item" data-go="glava-17"><span>17</span><b>Деление понятий</b></button><button type="button" class="side-item" data-go="glava-18"><span>18</span><b>Правила деления</b></button><button type="button" class="side-item" data-go="glava-19"><span>19</span><b>Приемы вместо деления</b></button><button type="button" class="side-item" data-go="glava-20"><span>20</span><b>Простые суждения</b></button><button type="button" class="side-item" data-go="glava-21"><span>21</span><b>Суждение и предложение</b></button><button type="button" class="side-item" data-go="glava-22"><span>22</span><b>Виды простых суждений</b></button><button type="button" class="side-item" data-go="glava-23"><span>23</span><b>Логический смысл суждения</b></button><button type="button" class="side-item" data-go="glava-24"><span>24</span><b>Распределение терминов</b></button><button type="button" class="side-item" data-go="glava-25"><span>25</span><b>Логический квадрат</b></button><button type="button" class="side-item" data-go="glava-26"><span>26</span><b>Сложные суждения</b></button><button type="button" class="side-item" data-go="glava-27"><span>27</span><b>Закон тождества</b></button><button type="button" class="side-item" data-go="glava-28"><span>28</span><b>Закон противоречия</b></button><button type="button" class="side-item" data-go="glava-29"><span>29</span><b>Исключенное третье</b></button><button type="button" class="side-item" data-go="glava-30"><span>30</span><b>Достаточное основание</b></button><button type="button" class="side-item" data-go="glava-31"><span>31</span><b>Непосредственные выводы</b></button><button type="button" class="side-item" data-go="glava-32"><span>32</span><b>Простой силлогизм</b></button><button type="button" class="side-item" data-go="glava-33"><span>33</span><b>Правила силлогизма</b></button><button type="button" class="side-item" data-go="glava-34"><span>34</span><b>Первая фигура</b></button><button type="button" class="side-item" data-go="glava-35"><span>35</span><b>Вторая фигура</b></button><button type="button" class="side-item" data-go="glava-36"><span>36</span><b>Третья фигура</b></button><button type="button" class="side-item" data-go="glava-37"><span>37</span><b>Обоснованность выводов</b></button><button type="button" class="side-item" data-go="glava-38"><span>38</span><b>Условный силлогизм</b></button><button type="button" class="side-item" data-go="glava-39"><span>39</span><b>Разделительный силлогизм</b></button><button type="button" class="side-item" data-go="glava-40"><span>40</span><b>Полная индукция</b></button><button type="button" class="side-item" data-go="glava-41"><span>41</span><b>Индукция и дедукция</b></button><button type="button" class="side-item" data-go="glava-42"><span>42</span><b>Популярная индукция</b></button><button type="button" class="side-item" data-go="glava-43"><span>43</span><b>Метод сходства</b></button><button type="button" class="side-item" data-go="glava-44"><span>44</span><b>Метод различия</b></button><button type="button" class="side-item" data-go="glava-45"><span>45</span><b>Метод остатков</b></button><button type="button" class="side-item" data-go="glava-46"><span>46</span><b>Сопутствующие изменения</b></button><button type="button" class="side-item" data-go="glava-47"><span>47</span><b>Аналогия</b></button><button type="button" class="side-item" data-go="glava-48"><span>48</span><b>Доказательство</b></button><button type="button" class="side-item" data-go="glava-49"><span>49</span><b>Правила тезиса</b></button><button type="button" class="side-item" data-go="glava-50"><span>50</span><b>Правила аргумента</b></button><button type="button" class="side-item" data-go="glava-51"><span>51</span><b>Правила демонстрации</b></button><button type="button" class="side-item" data-go="glava-52"><span>52</span><b>Виды доказательств</b></button><button type="button" class="side-item" data-go="glava-53"><span>53</span><b>Опровержение</b></button><button type="button" class="side-item" data-go="glava-54"><span>54</span><b>Гипотеза и теория</b></button><button type="button" class="side-item" data-go="glava-55"><span>55</span><b>Итоговый тест</b></button>
     </div>
     <a class="side-dev" href="https://bylochka213.github.io/ychebnik_logica/dev.html">Страница разработчика</a>
   </aside>
   <main class="stage" id="stage">
+
+    <section class="screen practice" id="screen-practice">
+      <div class="practice-wrap">
+        <button type="button" class="practice-card" id="practice-card">
+          <p class="practice-kicker">Карточки</p>
+          <p class="practice-q" id="practice-q"></p>
+          <p class="practice-a" id="practice-a" hidden></p>
+          <p class="practice-hint" id="practice-hint">Нажми, чтобы проверить</p>
+        </button>
+        <div class="practice-nav">
+          <button type="button" id="practice-prev" aria-label="Предыдущая карточка">←</button>
+          <button type="button" id="practice-next" aria-label="Следующая карточка">→</button>
+        </div>
+      </div>
+    </section>
     <section class="screen cover active" id="screen-cover">
       <div class="cover-card">
         <p class="eyebrow">Краткий учебник</p>
@@ -3967,7 +4077,7 @@ try {
 <script>
 
 (function () {
-  var order = ["cover", "contents"];
+  var order = ["cover", "contents", "practice"];
   for (var i = 1; i <= 55; i++) order.push("glava-" + i);
   order.push("done");
   var current = "cover";
@@ -3982,7 +4092,7 @@ try {
     }
   } catch (e2) {}
 
-  function screenId(name) { return name === "cover" || name === "contents" || name === "done" ? "screen-" + name : name; }
+  function screenId(name) { return name === "cover" || name === "contents" || name === "done" || name === "practice" ? "screen-" + name : name; }
 
   function levelOf(num) {
     var value = progress[num];
@@ -4161,6 +4271,7 @@ try {
       buttons[i].classList.toggle("on", buttons[i].getAttribute("data-go") === name);
     }
     setSideOpen(false);
+    if (name === "practice") startPractice();
     window.setTimeout(function () { from.classList.remove("out-left", "out-right"); }, 580);
   }
 
@@ -4361,6 +4472,11 @@ try {
 
   document.addEventListener("keydown", function (event) {
     if (event.key === "ArrowRight" || event.key === "ArrowLeft") {
+      if (current === "practice") {
+        if (event.key === "ArrowRight") practiceShift(1);
+        else practiceShift(-1);
+        return;
+      }
       var index = order.indexOf(current);
       if (event.key === "ArrowRight" && index < order.length - 1) go(order[index + 1], "forward");
       if (event.key === "ArrowLeft" && index > 0) go(order[index - 1], "back");
@@ -4689,6 +4805,187 @@ try {
     finalState.answers[box.getAttribute("data-qid")] = ok;
     finishFinalIfReady();
   });
+
+
+  var practiceDeck = [];
+  var practiceHistory = [];
+  var practiceIndex = -1;
+  var practiceBusy = false;
+  var practiceReady = false;
+
+  function collectPractice() {
+    var list = [];
+    var qas = document.querySelectorAll(".chapter .qa");
+    for (var i = 0; i < qas.length; i++) {
+      var q = qas[i].querySelector(".q");
+      var a = qas[i].querySelector(".a");
+      if (!q || !a) continue;
+      var qText = "";
+      var aText = "";
+      for (var n = 0; n < q.childNodes.length; n++) {
+        if (q.childNodes[n].nodeType === 1 && q.childNodes[n].tagName === "SMALL") continue;
+        qText += q.childNodes[n].textContent;
+      }
+      for (var m = 0; m < a.childNodes.length; m++) {
+        if (a.childNodes[m].nodeType === 1 && a.childNodes[m].tagName === "STRONG") continue;
+        aText += a.childNodes[m].textContent;
+      }
+      list.push({ q: qText.trim(), a: aText.trim() });
+    }
+    return list;
+  }
+
+  function randomPracticeCard() {
+    if (!practiceDeck.length) practiceDeck = collectPractice();
+    if (!practiceDeck.length) return { q: "", a: "" };
+    return practiceDeck[Math.floor(Math.random() * practiceDeck.length)];
+  }
+
+  function renderPracticeCard(card, checked) {
+    var qEl = document.getElementById("practice-q");
+    var aEl = document.getElementById("practice-a");
+    var hint = document.getElementById("practice-hint");
+    var face = document.getElementById("practice-card");
+    if (!qEl || !aEl || !face) return;
+    aEl.removeAttribute("data-typing");
+    aEl.classList.remove("typing");
+    qEl.textContent = card.q;
+    aEl.setAttribute("data-full", card.a);
+    if (checked) {
+      aEl.hidden = false;
+      aEl.textContent = card.a;
+      if (hint) hint.hidden = true;
+    } else {
+      aEl.hidden = true;
+      aEl.textContent = "";
+      if (hint) hint.hidden = false;
+    }
+    face.style.transition = "";
+    face.style.transform = "";
+    face.style.opacity = "";
+    face.classList.remove("dragging");
+  }
+
+  function startPractice() {
+    if (!practiceDeck.length) practiceDeck = collectPractice();
+    if (practiceIndex < 0) {
+      practiceHistory = [randomPracticeCard()];
+      practiceIndex = 0;
+    }
+    renderPracticeCard(practiceHistory[practiceIndex], false);
+    bindPractice();
+  }
+
+  function checkPractice() {
+    if (practiceBusy || practiceIndex < 0) return;
+    var card = practiceHistory[practiceIndex];
+    var aEl = document.getElementById("practice-a");
+    var hint = document.getElementById("practice-hint");
+    if (!card || !aEl || !aEl.hidden) return;
+    aEl.hidden = false;
+    if (hint) hint.hidden = true;
+    typePlain(aEl, card.a);
+  }
+
+  function practiceShift(dir) {
+    if (practiceBusy || current !== "practice") return;
+    if (dir < 0 && practiceIndex <= 0) return;
+    var face = document.getElementById("practice-card");
+    if (!face) return;
+    practiceBusy = true;
+    var reduce = reduceMotionOn();
+    var outX = dir > 0 ? "110%" : "-110%";
+    var inX = dir > 0 ? "-28%" : "28%";
+    function finish() {
+      if (dir > 0) {
+        if (practiceIndex === practiceHistory.length - 1) practiceHistory.push(randomPracticeCard());
+        practiceIndex += 1;
+      } else {
+        practiceIndex -= 1;
+      }
+      renderPracticeCard(practiceHistory[practiceIndex], false);
+      if (reduce) {
+        practiceBusy = false;
+        return;
+      }
+      face.style.transition = "none";
+      face.style.transform = "translateX(" + inX + ")";
+      face.style.opacity = "0";
+      window.requestAnimationFrame(function () {
+        face.style.transition = "transform .32s cubic-bezier(.22,.8,.28,1), opacity .28s ease";
+        face.style.transform = "translateX(0)";
+        face.style.opacity = "1";
+        window.setTimeout(function () { practiceBusy = false; }, 340);
+      });
+    }
+    if (reduce) {
+      finish();
+      return;
+    }
+    face.style.transition = "transform .32s cubic-bezier(.22,.8,.28,1), opacity .28s ease";
+    face.style.transform = "translateX(" + outX + ")";
+    face.style.opacity = "0";
+    window.setTimeout(finish, 320);
+  }
+
+  function bindPractice() {
+    if (practiceReady) return;
+    practiceReady = true;
+    var face = document.getElementById("practice-card");
+    var prev = document.getElementById("practice-prev");
+    var next = document.getElementById("practice-next");
+    if (prev) prev.addEventListener("click", function () { practiceShift(-1); });
+    if (next) next.addEventListener("click", function () { practiceShift(1); });
+    if (!face) return;
+    var startX = 0;
+    var startY = 0;
+    var dx = 0;
+    var dragging = false;
+    var swiped = false;
+    face.addEventListener("pointerdown", function (event) {
+      if (practiceBusy) return;
+      dragging = true;
+      swiped = false;
+      startX = event.clientX;
+      startY = event.clientY;
+      dx = 0;
+      face.classList.add("dragging");
+      face.style.transition = "none";
+      if (face.setPointerCapture) face.setPointerCapture(event.pointerId);
+    });
+    face.addEventListener("pointermove", function (event) {
+      if (!dragging) return;
+      dx = event.clientX - startX;
+      var dy = event.clientY - startY;
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dy) > Math.abs(dx) && Math.abs(dx) < 24) return;
+      face.style.transform = "translateX(" + dx + "px)";
+    });
+    function endDrag(event) {
+      if (!dragging) return;
+      dragging = false;
+      face.classList.remove("dragging");
+      if (dx > 72) {
+        swiped = true;
+        practiceShift(1);
+        return;
+      }
+      face.style.transition = "transform .24s cubic-bezier(.22,.8,.28,1)";
+      face.style.transform = "translateX(0)";
+      if (Math.abs(dx) < 10) checkPractice();
+      dx = 0;
+    }
+    face.addEventListener("pointerup", endDrag);
+    face.addEventListener("pointercancel", endDrag);
+    face.addEventListener("click", function (event) {
+      if (swiped) {
+        event.preventDefault();
+        swiped = false;
+        return;
+      }
+      checkPractice();
+    });
+  }
 
   shuffleQuizzes();
   paint();
