@@ -5263,17 +5263,33 @@ try {
     return queue;
   }
 
+  function sameBrowserSession(item, visit) {
+    return !!(item && visit && visit.browserId && item.access === "code" && item.browserId === visit.browserId);
+  }
+
   function upsertVisit(visit) {
     return loadVisits().then(function (store) {
-      var found = false;
+      var found = -1;
+      var firstEntry = visit.entry;
       for (var i = 0; i < store.visits.length; i++) {
-        if (store.visits[i] && store.visits[i].id === visit.id) {
-          store.visits[i] = visit;
-          found = true;
-          break;
+        var item = store.visits[i];
+        if (!item) continue;
+        if (item.id === visit.id || sameBrowserSession(item, visit)) {
+          if (found < 0) found = i;
+          if (item.entry && (!firstEntry || item.entry < firstEntry)) firstEntry = item.entry;
         }
       }
-      if (!found) store.visits.push(visit);
+      if (found >= 0) {
+        visit.id = store.visits[found].id;
+        visit.entry = firstEntry || store.visits[found].entry || visit.entry;
+        store.visits[found] = visit;
+        store.visits = store.visits.filter(function (item, index) {
+          if (index === found) return true;
+          return !sameBrowserSession(item, visit);
+        });
+      } else {
+        store.visits.push(visit);
+      }
       if (store.visits.length > 300) store.visits = store.visits.slice(-300);
       return saveVisits(store);
     });
@@ -5303,16 +5319,21 @@ try {
     if (document.body.classList.contains("locked")) return;
     var session = codeSession();
     if (!session) return;
-    if (current && !current.exit) return;
-    current = {
-      id: "v" + String(Date.now()) + "-" + String(Math.floor(Math.random() * 1e9)),
-      entry: new Date().toISOString(),
-      exit: "",
-      device: deviceInfo(),
-      access: "code",
-      browserId: session.browserId || "",
-      place: "неизвестно"
-    };
+    if (current && !current.exit && current.browserId === (session.browserId || "")) return;
+    if (current && current.browserId === (session.browserId || "")) {
+      current.exit = "";
+      current.device = deviceInfo();
+    } else {
+      current = {
+        id: "v" + String(Date.now()) + "-" + String(Math.floor(Math.random() * 1e9)),
+        entry: new Date().toISOString(),
+        exit: "",
+        device: deviceInfo(),
+        access: "code",
+        browserId: session.browserId || "",
+        place: "неизвестно"
+      };
+    }
     enqueue(function () {
       return lookupPlace().then(function (place) {
         if (current) current.place = place;

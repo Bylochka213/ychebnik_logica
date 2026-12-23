@@ -212,10 +212,49 @@ td { font-size: 16px; }
     return [device.kind, device.browser, device.screen].filter(Boolean).join(", ");
   }
 
+  function laterTime(a, b) {
+    if (!a) return b || "";
+    if (!b) return a;
+    return a > b ? a : b;
+  }
+
+  function earlierTime(a, b) {
+    if (!a) return b || "";
+    if (!b) return a;
+    return a < b ? a : b;
+  }
+
   function codeVisits(visits) {
     var list = [];
+    var indexByBrowser = {};
     for (var i = 0; i < visits.length; i++) {
-      if (visits[i] && visits[i].access === "code") list.push(visits[i]);
+      var visit = visits[i];
+      if (!visit || visit.access !== "code") continue;
+      var key = visit.browserId || visit.id;
+      if (!key || indexByBrowser[key] == null) {
+        indexByBrowser[key] = list.length;
+        list.push({
+          id: visit.id,
+          entry: visit.entry,
+          exit: visit.exit,
+          device: visit.device,
+          access: visit.access,
+          browserId: visit.browserId,
+          place: visit.place
+        });
+        continue;
+      }
+      var current = list[indexByBrowser[key]];
+      var newer = (visit.entry || "") >= (current.latestEntry || current.entry || "");
+      current.entry = earlierTime(current.entry, visit.entry);
+      if (!current.exit || !visit.exit) current.exit = "";
+      else current.exit = laterTime(current.exit, visit.exit);
+      if (newer) {
+        current.latestEntry = visit.entry;
+        current.device = visit.device || current.device;
+        current.place = visit.place || current.place;
+        current.id = visit.id || current.id;
+      }
     }
     return list;
   }
@@ -245,7 +284,7 @@ td { font-size: 16px; }
         forget.type = "button";
         forget.className = "row-btn";
         forget.textContent = "Забыть сеанс";
-        forget.addEventListener("click", function () { forgetSession(visit.id); });
+        forget.addEventListener("click", function () { forgetSession(visit); });
         var ban = document.createElement("button");
         ban.type = "button";
         ban.className = "row-btn ban";
@@ -269,12 +308,15 @@ td { font-size: 16px; }
     });
   }
 
-  function forgetSession(id) {
+  function forgetSession(visit) {
+    if (!visit) return;
     status.textContent = "Удаление…";
     return enqueue(function () {
       return loadStore().then(function (store) {
-        store.visits = store.visits.filter(function (visit) {
-          return !visit || visit.id !== id;
+        store.visits = store.visits.filter(function (item) {
+          if (!item) return false;
+          if (visit.browserId && item.browserId === visit.browserId) return false;
+          return item.id !== visit.id;
         });
         return saveStore(store);
       });
