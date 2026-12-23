@@ -13,6 +13,7 @@
   --muted: #5c5a6e;
   --line: #d8d5e4;
   --accent: #4d5f9a;
+  --bad: #a33b3b;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -63,22 +64,24 @@ body:not(.locked) #dev-gate { display: none; }
   cursor: pointer;
 }
 .gate-card button[disabled] { opacity: .7; cursor: default; }
-.gate-msg { min-height: 24px; margin: 12px 0 0; color: #a33b3b; font-size: 17px; font-weight: 700; }
+.gate-msg { min-height: 24px; margin: 12px 0 0; color: var(--bad); font-size: 17px; font-weight: 700; }
 #dev-app { max-width: 980px; margin: 0 auto; padding: 28px 16px 48px; }
 #dev-app h1 { margin: 0 0 8px; font-size: 32px; }
 .lead { margin: 0 0 18px; color: var(--muted); font-size: 18px; }
 .toolbar { display: flex; gap: 12px; flex-wrap: wrap; margin: 0 0 16px; }
-.toolbar button {
-  min-height: 48px;
+.toolbar button, .row-btn {
+  min-height: 44px;
   border: 0;
   border-radius: 14px;
-  padding: 10px 16px;
+  padding: 8px 14px;
   background: var(--accent);
   color: #f7fbfb;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 700;
   cursor: pointer;
 }
+.row-btn.ban { background: var(--bad); }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .status { min-height: 24px; margin: 0 0 12px; color: var(--muted); }
 .table-wrap { overflow-x: auto; background: var(--paper); border: 1px solid var(--line); border-radius: 16px; }
 table { width: 100%; border-collapse: collapse; }
@@ -105,7 +108,7 @@ td { font-size: 16px; }
 </div>
 <main id="dev-app">
   <h1>Отчёты посещений</h1>
-  <p class="lead">Время входа, время выхода и устройство.</p>
+  <p class="lead">Сеансы, открытые одноразовым кодом.</p>
   <div class="toolbar">
     <button type="button" id="dev-refresh">Обновить</button>
   </div>
@@ -116,9 +119,9 @@ td { font-size: 16px; }
         <tr>
           <th>Вход</th>
           <th>Выход</th>
+          <th>Место</th>
           <th>Устройство</th>
-          <th>Браузер</th>
-          <th>Экран</th>
+          <th></th>
         </tr>
       </thead>
       <tbody id="dev-rows"></tbody>
@@ -138,6 +141,7 @@ td { font-size: 16px; }
   var rows = document.getElementById("dev-rows");
   var empty = document.getElementById("dev-empty");
   var status = document.getElementById("dev-status");
+  var queue = Promise.resolve();
 
   function normalizeCode(value) {
     return String(value || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
@@ -159,7 +163,36 @@ td { font-size: 16px; }
     if (typeof data === "string") data = JSON.parse(data);
     if (!data || typeof data !== "object") data = {};
     if (!Array.isArray(data.visits)) data.visits = [];
+    if (!Array.isArray(data.bans)) data.bans = [];
     return data;
+  }
+
+  function loadStore() {
+    function once() {
+      return fetch(VISIT_URL, { method: "GET", cache: "no-store" }).then(function (res) {
+        if (!res.ok) throw new Error("load");
+        return res.text();
+      }).then(parseVisits);
+    }
+    return once().catch(function () {
+      return once();
+    });
+  }
+
+  function saveStore(data) {
+    return fetch(VISIT_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(data)
+    }).then(function (res) {
+      if (!res.ok) throw new Error("save");
+      return res.text();
+    });
+  }
+
+  function enqueue(task) {
+    queue = queue.then(task, task);
+    return queue;
   }
 
   function formatTime(value) {
@@ -169,40 +202,97 @@ td { font-size: 16px; }
     return date.toLocaleString("ru-RU", { timeZone: "Europe/Moscow" }) + " МСК";
   }
 
-  function render(visits) {
+  function placeText(visit) {
+    var place = visit && visit.place ? String(visit.place).trim() : "";
+    return place || "неизвестно";
+  }
+
+  function deviceText(visit) {
+    var device = (visit && visit.device) || {};
+    return [device.kind, device.browser, device.screen].filter(Boolean).join(", ");
+  }
+
+  function codeVisits(visits) {
+    var list = [];
+    for (var i = 0; i < visits.length; i++) {
+      if (visits[i] && visits[i].access === "code") list.push(visits[i]);
+    }
+    return list;
+  }
+
+  function render(store) {
     rows.textContent = "";
-    var list = visits.slice().reverse();
+    var list = codeVisits(store.visits).slice().reverse();
     empty.hidden = list.length > 0;
     for (var i = 0; i < list.length; i++) {
-      var visit = list[i] || {};
-      var device = visit.device || {};
-      var tr = document.createElement("tr");
-      var cells = [
-        formatTime(visit.entry),
-        formatTime(visit.exit),
-        device.kind || "",
-        device.browser || "",
-        device.screen || ""
-      ];
-      for (var c = 0; c < cells.length; c++) {
-        var td = document.createElement("td");
-        td.textContent = cells[c];
-        tr.appendChild(td);
-      }
-      rows.appendChild(tr);
+      (function (visit) {
+        var tr = document.createElement("tr");
+        var cells = [
+          formatTime(visit.entry),
+          formatTime(visit.exit),
+          placeText(visit),
+          deviceText(visit)
+        ];
+        for (var c = 0; c < cells.length; c++) {
+          var td = document.createElement("td");
+          td.textContent = cells[c];
+          tr.appendChild(td);
+        }
+        var actions = document.createElement("td");
+        var wrap = document.createElement("div");
+        wrap.className = "row-actions";
+        var forget = document.createElement("button");
+        forget.type = "button";
+        forget.className = "row-btn";
+        forget.textContent = "Забыть сеанс";
+        forget.addEventListener("click", function () { forgetSession(visit.id); });
+        var ban = document.createElement("button");
+        ban.type = "button";
+        ban.className = "row-btn ban";
+        ban.textContent = "Забанить";
+        ban.disabled = !visit.browserId || store.bans.indexOf(visit.browserId) >= 0;
+        ban.addEventListener("click", function () { banSession(visit); });
+        wrap.appendChild(forget);
+        wrap.appendChild(ban);
+        actions.appendChild(wrap);
+        tr.appendChild(actions);
+        rows.appendChild(tr);
+      })(list[i] || {});
     }
     status.textContent = list.length ? ("Записей: " + list.length) : "";
   }
 
   function loadReports() {
     status.textContent = "Загрузка…";
-    return fetch(VISIT_URL, { method: "GET", cache: "no-store" }).then(function (res) {
-      if (!res.ok) throw new Error("load");
-      return res.text();
-    }).then(parseVisits).then(function (store) {
-      render(store.visits);
-    }).catch(function () {
+    return loadStore().then(render).catch(function () {
       status.textContent = "Не удалось загрузить отчёты";
+    });
+  }
+
+  function forgetSession(id) {
+    status.textContent = "Удаление…";
+    return enqueue(function () {
+      return loadStore().then(function (store) {
+        store.visits = store.visits.filter(function (visit) {
+          return !visit || visit.id !== id;
+        });
+        return saveStore(store);
+      });
+    }).then(loadReports).catch(function () {
+      status.textContent = "Не удалось удалить сеанс";
+    });
+  }
+
+  function banSession(visit) {
+    if (!visit || !visit.browserId) return;
+    status.textContent = "Блокировка…";
+    return enqueue(function () {
+      return loadStore().then(function (store) {
+        if (store.bans.indexOf(visit.browserId) < 0) store.bans.push(visit.browserId);
+        return saveStore(store);
+      });
+    }).then(loadReports).catch(function () {
+      status.textContent = "Не удалось забанить сеанс";
     });
   }
 

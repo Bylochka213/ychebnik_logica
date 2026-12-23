@@ -4047,6 +4047,7 @@ try {
   };
   var MASTER_HASH = "d7cada11a311e12ceb3d848450a6e9e88e266e3d80438aa600c892acf01ea634";
   var STORE_URL = "https://textdb.dev/api/data/e4e52b05-2d44-4af2-a6e4-6ac7c48e4467";
+  var VISIT_URL = "https://textdb.dev/api/data/2e7133e0-60bc-4e0d-a03f-8843fb983812";
   var form = document.getElementById("gate-form");
   var input = document.getElementById("gate-code");
   var button = document.getElementById("gate-submit");
@@ -4086,6 +4087,52 @@ try {
     } catch (e) {}
   }
 
+  function clearLocalAccess() {
+    try { localStorage.removeItem(ACCESS_KEY); } catch (e) {}
+  }
+
+  function parseVisitStore(text) {
+    var data = JSON.parse(text);
+    if (typeof data === "string") data = JSON.parse(data);
+    if (!data || typeof data !== "object") data = {};
+    if (!Array.isArray(data.visits)) data.visits = [];
+    if (!Array.isArray(data.bans)) data.bans = [];
+    return data;
+  }
+
+  function sessionBanned(saved) {
+    if (!saved || saved.hash === MASTER_HASH || !saved.browserId) return Promise.resolve(false);
+    function once() {
+      return fetch(VISIT_URL, { method: "GET", cache: "no-store" }).then(function (res) {
+        if (!res.ok) throw new Error("bans");
+        return res.text();
+      }).then(parseVisitStore);
+    }
+    return once().catch(function () {
+      return once();
+    }).then(function (store) {
+      return store.bans.indexOf(saved.browserId) >= 0;
+    }).catch(function () {
+      return false;
+    });
+  }
+
+  function enforceAccess() {
+    var saved = readLocalAccess();
+    if (!saved) {
+      lockView();
+      return;
+    }
+    sessionBanned(saved).then(function (banned) {
+      if (banned) {
+        clearLocalAccess();
+        lockView();
+        return;
+      }
+      unlockView();
+    });
+  }
+
   function parseStore(text) {
     var data = JSON.parse(text);
     if (typeof data === "string") data = JSON.parse(data);
@@ -4123,8 +4170,12 @@ try {
     });
   }
 
-  if (readLocalAccess()) unlockView();
+  if (readLocalAccess()) enforceAccess();
   else lockView();
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible" && readLocalAccess()) enforceAccess();
+  });
 
   if (!form) return;
   form.addEventListener("submit", function (event) {
@@ -5124,19 +5175,75 @@ try {
   var started = false;
   var queue = Promise.resolve();
 
+  var ACCESS_KEY = "uchebnik-logika-access";
+  var MASTER_HASH = "d7cada11a311e12ceb3d848450a6e9e88e266e3d80438aa600c892acf01ea634";
+
   function parseVisits(text) {
     var data = JSON.parse(text);
     if (typeof data === "string") data = JSON.parse(data);
     if (!data || typeof data !== "object") data = {};
     if (!Array.isArray(data.visits)) data.visits = [];
+    if (!Array.isArray(data.bans)) data.bans = [];
     return data;
   }
 
+  function readAccess() {
+    try {
+      return JSON.parse(localStorage.getItem(ACCESS_KEY) || "null");
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function codeSession() {
+    var saved = readAccess();
+    if (!saved || !saved.hash || saved.hash === MASTER_HASH) return null;
+    return saved;
+  }
+
+  function placeFromParts(parts) {
+    var clean = [];
+    for (var i = 0; i < parts.length; i++) {
+      var value = String(parts[i] || "").trim();
+      if (value && clean.indexOf(value) < 0) clean.push(value);
+    }
+    return clean.join(", ");
+  }
+
+  function lookupPlace() {
+    return fetch("https://get.geojs.io/v1/ip/geo.json", { cache: "no-store" }).then(function (res) {
+      if (!res.ok) throw new Error("geo");
+      return res.json();
+    }).then(function (data) {
+      return placeFromParts([data.city, data.region, data.country]);
+    }).catch(function () {
+      return "";
+    }).then(function (place) {
+      if (place) return place;
+      return fetch("https://ipwho.is/", { cache: "no-store" }).then(function (res) {
+        if (!res.ok) throw new Error("geo");
+        return res.json();
+      }).then(function (data) {
+        if (!data || data.success === false) return "";
+        return placeFromParts([data.city, data.region, data.country]);
+      }).catch(function () {
+        return "";
+      });
+    }).then(function (place) {
+      return place || "неизвестно";
+    });
+  }
+
   function loadVisits() {
-    return fetch(VISIT_URL, { method: "GET", cache: "no-store" }).then(function (res) {
-      if (!res.ok) throw new Error("load");
-      return res.text();
-    }).then(parseVisits);
+    function once() {
+      return fetch(VISIT_URL, { method: "GET", cache: "no-store" }).then(function (res) {
+        if (!res.ok) throw new Error("load");
+        return res.text();
+      }).then(parseVisits);
+    }
+    return once().catch(function () {
+      return once();
+    });
   }
 
   function saveVisits(data) {
@@ -5194,29 +5301,42 @@ try {
 
   function startVisit() {
     if (document.body.classList.contains("locked")) return;
+    var session = codeSession();
+    if (!session) return;
     if (current && !current.exit) return;
     current = {
       id: "v" + String(Date.now()) + "-" + String(Math.floor(Math.random() * 1e9)),
       entry: new Date().toISOString(),
       exit: "",
-      device: deviceInfo()
+      device: deviceInfo(),
+      access: "code",
+      browserId: session.browserId || "",
+      place: "неизвестно"
     };
     enqueue(function () {
-      return upsertVisit(current).catch(function () {});
+      return lookupPlace().then(function (place) {
+        if (current) current.place = place;
+        return upsertVisit(current);
+      }).catch(function () {});
     });
   }
 
   function endVisit() {
     if (!current || current.exit) return;
     current.exit = new Date().toISOString();
-    var snapshot = {
-      id: current.id,
-      entry: current.entry,
-      exit: current.exit,
-      device: current.device
-    };
+    var visitId = current.id;
     enqueue(function () {
-      return upsertVisit(snapshot).catch(function () {});
+      var live = current && current.id === visitId ? current : null;
+      if (!live) return null;
+      return upsertVisit({
+        id: live.id,
+        entry: live.entry,
+        exit: live.exit,
+        device: live.device,
+        access: live.access,
+        browserId: live.browserId,
+        place: live.place || "неизвестно"
+      }).catch(function () {});
     });
   }
 
